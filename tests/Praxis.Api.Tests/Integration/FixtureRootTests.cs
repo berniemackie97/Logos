@@ -126,6 +126,11 @@ public sealed class FixtureRootTests : IDisposable
             create.ExecuteNonQuery();
         }
 
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(database, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+
         byte[] before = File.ReadAllBytes(database);
         Assert.Throws<InvalidDataException>(() => root.OpenCatalog(TimeProvider.System));
 
