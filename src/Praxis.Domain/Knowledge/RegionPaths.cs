@@ -21,8 +21,9 @@ public static partial class RegionPaths
     /// <summary>The placement of <paramref name="locator"/> under the deepest root containing it, or null.</summary>
     public static RegionPlacement? Place(string locator, IReadOnlyList<string> roots)
     {
+        locator = Slash(locator);
         string? root = null;
-        foreach (string candidate in roots)
+        foreach (string candidate in roots.Select(Slash))
         {
             if (locator.Length > candidate.Length + 1 && locator.StartsWith(candidate, StringComparison.Ordinal)
                 && locator[candidate.Length] == '/' && (root is null || candidate.Length > root.Length))
@@ -70,10 +71,17 @@ public static partial class RegionPaths
             return null;
         }
 
-        string? root = roots.Where(candidate => locator.StartsWith(candidate + "/", StringComparison.Ordinal))
+        string slashed = Slash(locator);
+        string? root = roots.Select(Slash).Where(candidate => slashed.StartsWith(candidate + "/", StringComparison.Ordinal))
             .OrderByDescending(candidate => candidate.Length).FirstOrDefault();
-        return root is null ? null : root + "/" + locator[(root.Length + 1)..].Split('/')[0];
+        // Return the folder in the caller's own spelling so it matches records stored from the same locators.
+        return root is null ? null : locator[..(root.Length + 1 + slashed[(root.Length + 1)..].Split('/')[0].Length)];
     }
+
+    // Keys are root-relative with '/', whatever the platform's separator. Where the separator is
+    // already '/', nothing changes; a backslash is an ordinary file-name character there.
+    private static string Slash(string path) =>
+        Path.DirectorySeparatorChar == '/' ? path : path.Replace(Path.DirectorySeparatorChar, '/');
 
     /// <summary>A stable opaque identity for a region key.</summary>
     public static string Id(string key) =>

@@ -62,4 +62,18 @@ public sealed class RegionPathsTests
         Assert.NotEqual(RegionPaths.Id("Inbox/20_notes"), RegionPaths.Id("Inbox/20_note"));
         Assert.Equal(32, RegionPaths.Id("x").Length);
     }
+
+    [Fact]
+    public void PlatformSeparatorsGiveTheSameKeysAndKeepTheCallersSpelling()
+    {
+        // Path.Combine uses the platform's own separator, so on Windows this exercises backslashes.
+        string root = Path.Combine(Path.GetTempPath(), "Inbox");
+        string locator = Path.Combine(root, "Alpha", "app", "Beta", "notes.md");
+
+        RegionPlacement? placement = RegionPaths.Place(locator, [root]);
+
+        Assert.Equal(new RegionPlacement("Inbox/Alpha", "Alpha", false, "Inbox/Alpha/app/Beta", "Beta"), placement);
+        Assert.Equal(Path.Combine(root, "Alpha"), RegionPaths.TopFolder(locator, [root], placement!));
+    }
 }
+
