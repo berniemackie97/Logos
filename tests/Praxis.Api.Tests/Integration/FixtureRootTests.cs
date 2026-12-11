@@ -106,6 +106,48 @@ public sealed class FixtureRootTests : IDisposable
     }
 
     [Fact]
+    public void ACatalogThatIsNotTheFixturesIsRefusedBeforeItCanBeMigrated()
+    {
+        FixtureRoot root = FixtureRoot.Create(Path.Combine(workspace, "root"), TimeProvider.System);
+        string database = Path.Combine(root.CatalogDirectory, "catalog.sqlite");
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        File.Delete(database);
+        foreach (string sidecar in Directory.EnumerateFiles(root.CatalogDirectory, "catalog.sqlite-*"))
+        {
+            File.Delete(sidecar);
+        }
+
+        using (Microsoft.Data.Sqlite.SqliteConnection foreign = new($"Data Source={database};Pooling=False"))
+        {
+            foreign.Open();
+            using Microsoft.Data.Sqlite.SqliteCommand create = foreign.CreateCommand();
+            create.CommandText = "CREATE TABLE unrelated (x INTEGER); PRAGMA user_version = 3; PRAGMA journal_mode = DELETE";
+            create.ExecuteNonQuery();
+        }
+
+        byte[] before = File.ReadAllBytes(database);
+        Assert.Throws<InvalidDataException>(() => root.OpenCatalog(TimeProvider.System));
+
+        Assert.Equal(before, File.ReadAllBytes(database));
+    }
+
+    [Fact]
+    public void ACatalogThatIsMissingIsNotCreated()
+    {
+        FixtureRoot root = FixtureRoot.Create(Path.Combine(workspace, "root"), TimeProvider.System);
+        string database = Path.Combine(root.CatalogDirectory, "catalog.sqlite");
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        File.Delete(database);
+        foreach (string sidecar in Directory.EnumerateFiles(root.CatalogDirectory, "catalog.sqlite-*"))
+        {
+            File.Delete(sidecar);
+        }
+
+        Assert.Throws<FileNotFoundException>(() => root.OpenCatalog(TimeProvider.System));
+        Assert.False(File.Exists(database));
+    }
+
+    [Fact]
     public async Task TheListenerIsOffUnlessExplicitlyEnabled()
     {
         FixtureRoot root = FixtureRoot.Create(Path.Combine(workspace, "root"), TimeProvider.System);

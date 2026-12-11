@@ -124,7 +124,15 @@ public sealed class SqliteCatalog : IDisposable
 
     internal static SqliteCatalog OpenReadOnly(string dataDirectory) => Open(dataDirectory, SqliteOpenMode.ReadOnly, TimeProvider.System);
 
-    private static SqliteCatalog Open(string dataDirectory, SqliteOpenMode mode, TimeProvider clock)
+    /// <summary>
+    /// Opens an existing catalog only if <paramref name="admit"/> accepts it, deciding before the schema is
+    /// prepared, so a catalog that is refused is never migrated or otherwise modified.
+    /// </summary>
+    internal static SqliteCatalog OpenExisting(string dataDirectory, TimeProvider clock, Func<SqliteConnection, bool> admit) =>
+        Open(dataDirectory, SqliteOpenMode.ReadWriteCreate, clock, admit, mustExist: true);
+
+    private static SqliteCatalog Open(string dataDirectory, SqliteOpenMode mode, TimeProvider clock,
+        Func<SqliteConnection, bool>? admit = null, bool mustExist = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDirectory);
         if (!Path.IsPathFullyQualified(dataDirectory))
@@ -135,7 +143,7 @@ public sealed class SqliteCatalog : IDisposable
         string root = Path.GetFullPath(dataDirectory);
         CatalogDirectory.Validate(root);
         string databasePath = Path.Combine(root, CatalogDirectory.DatabaseFile);
-        if (mode == SqliteOpenMode.ReadOnly && !File.Exists(databasePath))
+        if ((mode == SqliteOpenMode.ReadOnly || mustExist) && !File.Exists(databasePath))
         {
             throw new FileNotFoundException("The source catalog does not exist.", databasePath);
         }
@@ -161,6 +169,11 @@ public sealed class SqliteCatalog : IDisposable
             if (mode == SqliteOpenMode.ReadOnly)
             {
                 return new SqliteCatalog(root, fileLock, connection, null, clock);
+            }
+
+            if (admit is not null && !admit(connection))
+            {
+                throw new InvalidDataException("The catalog was not admitted.");
             }
 
             CatalogSchema.Prepare(connection);

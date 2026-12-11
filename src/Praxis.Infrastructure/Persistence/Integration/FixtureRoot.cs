@@ -95,18 +95,25 @@ public sealed class FixtureRoot
         return fixture;
     }
 
-    /// <summary>Opens the fixture's catalog, which this process then owns exclusively.</summary>
-    public SqliteCatalog OpenCatalog(TimeProvider clock)
+    /// <summary>
+    /// Opens the fixture's catalog, which this process then owns exclusively. The catalog must already carry this
+    /// fixture's identifier; that is read before the schema is prepared, so a catalog that is not this fixture's is
+    /// refused unmodified.
+    /// </summary>
+    public SqliteCatalog OpenCatalog(TimeProvider clock) => SqliteCatalog.OpenExisting(CatalogDirectory, clock, connection =>
     {
-        SqliteCatalog catalog = SqliteCatalog.Open(CatalogDirectory, clock);
-        if (catalog.Settings.Read(CatalogSetting) == FixtureId)
+        try
         {
-            return catalog;
+            using Microsoft.Data.Sqlite.SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "SELECT value FROM runtime_settings WHERE key = $key";
+            command.Parameters.AddWithValue("$key", CatalogSetting);
+            return command.ExecuteScalar() as string == FixtureId;
         }
-
-        catalog.Dispose();
-        throw new InvalidDataException("The catalog does not belong to this fixture.");
-    }
+        catch (Microsoft.Data.Sqlite.SqliteException)
+        {
+            return false;
+        }
+    });
 
     public ComponentGrantStore OpenGrants(TimeProvider clock) => ComponentGrantStore.Open(IntegrationDirectory, FixtureId, clock);
 
