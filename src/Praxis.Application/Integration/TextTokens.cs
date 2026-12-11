@@ -3,14 +3,6 @@ using System.Text;
 
 namespace Praxis.Application.Integration;
 
-/// <summary>How a tokenizer treats a code point: it ends a token, can start one, or only continues one (a combining mark).</summary>
-public enum TokenClass
-{
-    Separator,
-    Start,
-    Continue
-}
-
 /// <summary>Finds the byte range of the n-th token of stored UTF-8 text, with the tokenizer's own character classes.</summary>
 public static class TextTokens
 {
