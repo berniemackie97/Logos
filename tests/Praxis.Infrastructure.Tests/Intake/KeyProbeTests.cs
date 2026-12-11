@@ -15,6 +15,7 @@ public sealed class KeyProbeTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     public void ProbeUserKeySetLifecycle()
     {
         using ECDsa key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
