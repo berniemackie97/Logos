@@ -47,7 +47,6 @@ src/Praxis.Application/Agents/Tools/AgentDelegateTool.cs
 src/Praxis.Application/Agents/Tools/DisabledTool.cs
 src/Praxis.Application/Agents/Tools/SystemActionTools.cs
 src/Praxis.Application/Agents/Tools/ToolExpandTool.cs
-src/Praxis.Application/Models/IModelProfileRepository.cs
 src/Praxis.Application/Models/IModelToolDetector.cs
 src/Praxis.Application/Models/MachinePlan.cs
 src/Praxis.Application/Models/MachineTuning.cs
