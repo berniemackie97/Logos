@@ -211,7 +211,6 @@ src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.IAgentTool
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Runtime.AgentRuntime
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Tools.AgentDelegateTool
-src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Tools.SystemActionTools
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Tools.ToolExpandTool
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Infrastructure.Agents.Capabilities.InstalledProgramProbe
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Infrastructure.Agents.Capabilities.LocalCapabilityExecutor
