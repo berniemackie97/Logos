@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Praxis.Api.Tests.Integration;
 
+[Collection("Console")]
 public sealed class FixtureRootTests : IDisposable
 {
     private readonly string workspace = FileSystemPaths.Canonicalize(Directory.CreateTempSubdirectory("praxis-fixture-").FullName);

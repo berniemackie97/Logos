@@ -81,10 +81,13 @@ public static class FixtureDriver
     private static async Task<object> StartAsync(FixtureRoot fixture, CancellationToken cancellationToken)
     {
         string discovery = DiscoveryFile(fixture);
-        if (File.Exists(discovery))
+        if (fixture.IsServed())
         {
             throw new InvalidOperationException("The listener is already running.");
         }
+
+        // A record with no process holding the fixture was left by a crash.
+        File.Delete(discovery);
 
         string assembly = typeof(FixtureDriver).Assembly.Location;
         string host = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
@@ -119,12 +122,25 @@ public static class FixtureDriver
     private static object Stop(FixtureRoot fixture)
     {
         string discovery = DiscoveryFile(fixture);
-        if (File.Exists(discovery))
+        if (File.Exists(discovery) && !fixture.IsServed())
         {
-            int processId = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(discovery)).GetProperty("processId").GetInt32();
+            // Nothing holds the fixture, so the record is stale and its process id may now belong to anything.
+            File.Delete(discovery);
+        }
+        else if (File.Exists(discovery))
+        {
+            JsonElement record = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(discovery));
+            int processId = record.GetProperty("processId").GetInt32();
+            DateTimeOffset startedAt = DateTimeOffset.Parse(record.GetProperty("startedAt").GetString()!, System.Globalization.CultureInfo.InvariantCulture);
             try
             {
                 using Process process = Process.GetProcessById(processId);
+                TimeSpan age = startedAt - process.StartTime.ToUniversalTime();
+                if (age < TimeSpan.FromSeconds(-1) || age > TimeSpan.FromMinutes(2))
+                {
+                    throw new InvalidOperationException("The discovery record does not match the process serving this fixture.");
+                }
+
                 process.Kill();
                 if (!process.WaitForExit(Wait))
                 {

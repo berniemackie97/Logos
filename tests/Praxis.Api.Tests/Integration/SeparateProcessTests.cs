@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using Xunit;
@@ -48,6 +49,42 @@ public sealed class SeparateProcessTests
         }
 
         Assert.False(File.Exists(Path.Combine(harness.Root.IntegrationDirectory, "logos.json")));
+    }
+
+    [Fact]
+    public async Task AStaleDiscoveryRecordIsReplacedAndNeverKillsAnUnrelatedProcess()
+    {
+        await using ComponentHarness harness = await ComponentHarness.CreateAsync(("a.md", "heron launch\n"));
+        string discovery = Path.Combine(harness.Root.IntegrationDirectory, "logos.json");
+
+        // A crash left a record naming a process that is not serving this fixture: this very test process.
+        string stale = JsonSerializer.Serialize(new { address = "127.0.0.1", port = 1, contracts = new[] { "knowledge/1.0" },
+            processId = Environment.ProcessId, startedAt = "2020-01-01T00:00:00.0000000Z" });
+        await File.WriteAllTextAsync(discovery, stale);
+        Assert.False(harness.Root.IsServed());
+
+        await harness.Verb("stop", new { root = harness.Root.Path });
+        Assert.False(File.Exists(discovery));
+        Assert.True(Process.GetCurrentProcess().Responding);
+
+        await File.WriteAllTextAsync(discovery, stale);
+        JsonElement started = ComponentHarness.Element(await harness.Verb("start", new { root = harness.Root.Path })).GetProperty("discovery");
+        try
+        {
+            Assert.NotEqual(Environment.ProcessId, started.GetProperty("processId").GetInt32());
+            Assert.True(harness.Root.IsServed());
+
+            // A second listener on the same fixture cannot take the catalog, and leaves the first one's record alone.
+            await Assert.ThrowsAnyAsync<Exception>(() => harness.Verb("start", new { root = harness.Root.Path }));
+            Assert.Equal(started.GetProperty("port").GetInt32(),
+                JsonSerializer.Deserialize<JsonElement>(await File.ReadAllTextAsync(discovery)).GetProperty("port").GetInt32());
+        }
+        finally
+        {
+            await harness.Verb("stop", new { root = harness.Root.Path });
+        }
+
+        Assert.False(harness.Root.IsServed());
     }
 
     private static async Task<JsonElement[]> Hits(ComponentHarness harness, string token) =>

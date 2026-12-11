@@ -120,6 +120,29 @@ public sealed class FixtureRoot
         }
     });
 
+    /// <summary>
+    /// Whether a process holds this fixture's catalog, which is what a running listener does. Unlike a discovery
+    /// file, which a crash leaves behind, the lock cannot outlive its holder.
+    /// </summary>
+    public bool IsServed()
+    {
+        string lockPath = System.IO.Path.Combine(CatalogDirectory, Praxis.Infrastructure.Persistence.CatalogDirectory.LockFile);
+        if (!File.Exists(lockPath))
+        {
+            return false;
+        }
+
+        try
+        {
+            using FileStream probe = new(lockPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            return false;
+        }
+        catch (IOException)
+        {
+            return true;
+        }
+    }
+
     public ComponentGrantStore OpenGrants(TimeProvider clock) => ComponentGrantStore.Open(IntegrationDirectory, FixtureId, clock);
 
     private static string Canonical(string path)
