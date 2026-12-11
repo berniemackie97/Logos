@@ -30,6 +30,23 @@ public sealed class ResponseBoundsTests
         Assert.Equal(HttpStatusCode.OK, (await harness.Get("/v1/authorization", token)).StatusCode);
     }
 
+    [Fact]
+    public async Task MatchingStopsBetweenDocumentsOnceTheDeadlineHasPassed()
+    {
+        await using ComponentHarness harness = await ComponentHarness.CreateAsync(("a.md", "heron launch lime\n"), ("b.md", "heron again\n"));
+        using Praxis.Infrastructure.Persistence.SqliteCatalog catalog = harness.Root.OpenCatalog(harness.Clock);
+        HashSet<Guid> allowed = [harness.SourceId("a.md"), harness.SourceId("b.md")];
+        using CancellationTokenSource expired = new();
+        await expired.CancelAsync();
+
+        catalog.Scoped.WithView(allowed, view =>
+        {
+            Assert.Equal(2, view.Match("heron").Count);
+            Assert.Throws<OperationCanceledException>(() => view.Match("heron", expired.Token));
+            return true;
+        });
+    }
+
     [Theory]
     [InlineData("<", 1)] // escaped as six bytes each; control characters never reach stored text
     [InlineData("\U0001F600", 4)] // four bytes of text become a twelve-byte surrogate pair escape

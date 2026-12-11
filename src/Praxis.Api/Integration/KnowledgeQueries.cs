@@ -12,7 +12,7 @@ public static class KnowledgeQueries
     private const int MaximumSourceFilter = 100;
     private const int MaximumCitationBytes = 4096;
 
-    public static IReadOnlyList<Wire.Hit> Search(ScopedView view, Wire.SearchRequest request)
+    public static IReadOnlyList<Wire.Hit> Search(ScopedView view, Wire.SearchRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(request);
@@ -32,7 +32,7 @@ public static class KnowledgeQueries
         }
 
         HashSet<Guid> wanted = [.. candidates.Select(source => source.SourceId)];
-        ILookup<Guid, TermMatch> matches = terms.SelectMany(view.Match).Where(match => wanted.Contains(match.SourceId))
+        ILookup<Guid, TermMatch> matches = terms.SelectMany(term => view.Match(term, cancellationToken)).Where(match => wanted.Contains(match.SourceId))
             .ToLookup(match => match.SourceId);
 
         // Whether any source has every term is decided from this grant's candidates only.

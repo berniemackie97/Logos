@@ -33,7 +33,7 @@ public sealed class ScopedView
     /// The visible sources whose text contains the term. Only the text column is matched, so a file
     /// name or path can neither produce a hit nor be probed.
     /// </summary>
-    public IReadOnlyList<TermMatch> Match(string term)
+    public IReadOnlyList<TermMatch> Match(string term, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(term);
         Dictionary<long, EffectiveSource> indexed = rows.Where(row => row.IndexRow is not null)
@@ -46,24 +46,25 @@ public sealed class ScopedView
         // Random markers cannot collide with anything already written in a document.
         string open = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         string close = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-        using SqliteCommand command = connection.CreateCommand();
-        string[] names = [.. indexed.Keys.Select((_, index) => "$row" + index)];
-        command.CommandText = "SELECT rowid, highlight(text_search, 1, $open, $close) FROM text_search " +
-            $"WHERE text_search MATCH $query AND rowid IN ({string.Join(", ", names)})";
-        command.Parameters.AddWithValue("$open", open);
-        command.Parameters.AddWithValue("$close", close);
-        command.Parameters.AddWithValue("$query", "content : (\"" + term.Replace("\"", "\"\"", StringComparison.Ordinal) + "\")");
-        foreach ((long rowId, int index) in indexed.Keys.Select((rowId, index) => (rowId, index)))
-        {
-            command.Parameters.AddWithValue(names[index], rowId);
-        }
-
+        string query = "content : (\"" + term.Replace("\"", "\"\"", StringComparison.Ordinal) + "\")";
         List<TermMatch> matches = [];
-        using SqliteDataReader reader = command.ExecuteReader();
-        while (reader.Read())
+
+        // One statement per document: SQLite cannot be interrupted inside one, and highlighting a document with
+        // very many hits is slow, so the deadline is honoured between documents.
+        foreach ((long rowId, EffectiveSource source) in indexed)
         {
-            EffectiveSource source = indexed[reader.GetInt64(0)];
-            string marked = reader.GetString(1);
+            cancellationToken.ThrowIfCancellationRequested();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "SELECT highlight(text_search, 1, $open, $close) FROM text_search WHERE text_search MATCH $query AND rowid = $row";
+            command.Parameters.AddWithValue("$open", open);
+            command.Parameters.AddWithValue("$close", close);
+            command.Parameters.AddWithValue("$query", query);
+            command.Parameters.AddWithValue("$row", rowId);
+            if (command.ExecuteScalar() is not string marked)
+            {
+                continue;
+            }
+
             int first = marked.IndexOf(open, StringComparison.Ordinal);
             if (first < 0)
             {

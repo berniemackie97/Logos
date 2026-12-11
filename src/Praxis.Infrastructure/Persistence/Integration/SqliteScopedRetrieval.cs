@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Data.Sqlite;
@@ -14,10 +13,6 @@ namespace Praxis.Infrastructure.Persistence.Integration;
 public sealed class SqliteScopedRetrieval
 {
     private readonly CatalogDatabase database;
-    // Hashing up to 100 documents on every authorization poll would be wasteful; a derivative row
-    // is never updated, so its digest is fixed for its creation time.
-    private readonly ConcurrentDictionary<(Guid Item, int Revision, string Created), string> textDigests = new();
-
     internal SqliteScopedRetrieval(CatalogDatabase database) => this.database = database;
 
     /// <summary>Every source that a grant could currently name.</summary>
@@ -76,7 +71,8 @@ public sealed class SqliteScopedRetrieval
 
         return [.. found.Select(row => new ScopedRow(
             new EffectiveSource(row.Source, row.Item, row.Revision, row.Digest, ScopedView.ProcessorKey,
-                textDigests.GetOrAdd((row.Item, row.Revision, row.Created), _ => Digest(ScopedView.ReadText(connection, row.Item, row.Revision))),
+                // Always the digest of the bytes read in this snapshot: a remembered value could outlive a replaced derivative.
+                Digest(ScopedView.ReadText(connection, row.Item, row.Revision)),
                 Title(row.Locator)),
             row.Row))];
     }

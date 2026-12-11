@@ -103,7 +103,7 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
             {
                 Wire.SearchRequest body = await ReadAsync<Wire.SearchRequest>(request, cancellationToken);
                 return catalog.Scoped.WithView(access.SourceIds, view =>
-                    new Wire.SearchResponse(Revision(view), KnowledgeQueries.Search(view, body)));
+                    new Wire.SearchResponse(Revision(view), KnowledgeQueries.Search(view, body, cancellationToken)));
             }),
             ("POST", "/v1/knowledge/open") => await AuthorizedAsync(request, requestId, "open", cancellationToken, async access =>
             {

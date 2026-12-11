@@ -30,6 +30,8 @@ internal sealed class ComponentHarness : IAsyncDisposable
 
     internal FixtureRoot Root { get; }
 
+    internal TimeSpan ClientTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
     internal HttpClient? Client { get; private set; }
 
     internal Wire.Discovery? Discovery => listener?.Discovery;
@@ -140,7 +142,7 @@ internal sealed class ComponentHarness : IAsyncDisposable
         SocketsHttpHandler handler = new() { UseProxy = false };
         handler.SslOptions.RemoteCertificateValidationCallback = (_, certificate, _, _) =>
             certificate is not null && Convert.ToHexString(SHA256.HashData(certificate.GetRawCertData())) == hash;
-        Client = new HttpClient(handler) { BaseAddress = new Uri($"https://127.0.0.1:{remotePort ?? listener!.Discovery.Port}"), Timeout = TimeSpan.FromSeconds(30) };
+        Client = new HttpClient(handler) { BaseAddress = new Uri($"https://127.0.0.1:{remotePort ?? listener!.Discovery.Port}"), Timeout = ClientTimeout };
     }
 
     internal Task<HttpResponseMessage> Post(string path, object body, string? token = null, Action<HttpRequestMessage>? adjust = null) =>
