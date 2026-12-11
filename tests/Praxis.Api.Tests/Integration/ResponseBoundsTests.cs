@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Praxis.Api.Tests.Integration;
 
-public sealed class ResponseBoundsTests
+public sealed class ResponseBoundsTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private const int ResponseLimit = 512 * 1024;
 
@@ -67,6 +67,28 @@ public sealed class ResponseBoundsTests
         Assert.InRange(body.Length, 1, ResponseLimit);
         JsonElement opened = JsonSerializer.Deserialize<JsonElement>(body);
         Assert.True(Encoding.UTF8.GetByteCount(opened.GetProperty("text").GetString()!) <= 64 * 1024);
+    }
+
+    [Fact]
+    public void TheLargestValidResponsesAreMeasuredNotAssumed()
+    {
+        string revision = new('A', 43);
+        string title = string.Concat(Enumerable.Repeat("\U0001F600", 255)); // 255 code points, 12 bytes each once escaped
+        Praxis.Api.Integration.Wire.Citation citation = new(Guid.NewGuid().ToString("D"), Guid.NewGuid().ToString("D"), int.MaxValue,
+            new string('f', 64), "source-text-v1", new string('f', 64), new Praxis.Api.Integration.Wire.Locator(1_048_575, 4096));
+
+        int Size(object response) => System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(response, response.GetType(), Praxis.Api.Integration.Wire.Json).Length;
+        Praxis.Api.Integration.Wire.SearchResponse Search(int excerptBytes) => new(revision, [.. Enumerable.Range(0, 20).Select(_ =>
+            new Praxis.Api.Integration.Wire.Hit(citation, title, new string('<', excerptBytes)))]);
+
+        int logosSearch = Size(Search(480)); // Logos cites at most 480 bytes
+        int logosOpen = Size(new Praxis.Api.Integration.Wire.OpenResponse(revision, title, 1_048_575, new string('<', 64 * 1024)));
+        int schemaSearch = Size(Search(4096)); // what the schema alone would allow
+        output.WriteLine($"largest Logos search response {logosSearch} bytes; largest open response {logosOpen} bytes; schema-only search maximum {schemaSearch} bytes; bound {ResponseLimit}");
+
+        Assert.InRange(logosSearch, 1, ResponseLimit);
+        Assert.InRange(logosOpen, 1, ResponseLimit);
+        Assert.True(schemaSearch > ResponseLimit, "the schema alone allows a search response above the bound, so the bound must be enforced, not assumed");
     }
 
     [Fact]
