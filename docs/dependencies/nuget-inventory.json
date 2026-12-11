@@ -27,6 +27,42 @@
       }
     },
     {
+      "package": "Microsoft.CodeAnalysis.Analyzers",
+      "version": "3.11.0",
+      "contentHash": "v/EW3UE8/lbEYHoC2Qq7AR/DnmvpgdtAMndfQNmpuIMx/Mto8L5JnuCfdBYtgvalQOtfNCnxFejxuRrryvUTsg==",
+      "projects": [
+        "tests/Praxis.Architecture.Tests"
+      ],
+      "declaredLicense": {
+        "kind": "expression",
+        "value": "MIT"
+      }
+    },
+    {
+      "package": "Microsoft.CodeAnalysis.Common",
+      "version": "5.0.0",
+      "contentHash": "ZXRAdvH6GiDeHRyd3q/km8Z44RoM6FBWHd+gen/la81mVnAdHTEsEkO5J0TCNXBymAcx5UYKt5TvgKBhaLJEow==",
+      "projects": [
+        "tests/Praxis.Architecture.Tests"
+      ],
+      "declaredLicense": {
+        "kind": "expression",
+        "value": "MIT"
+      }
+    },
+    {
+      "package": "Microsoft.CodeAnalysis.CSharp",
+      "version": "5.0.0",
+      "contentHash": "5DSyJ9bk+ATuDy7fp2Zt0mJStDVKbBoiz1DyfAwSa+k4H4IwykAUcV3URelw5b8/iVbfSaOwkwmPUZH6opZKCw==",
+      "projects": [
+        "tests/Praxis.Architecture.Tests"
+      ],
+      "declaredLicense": {
+        "kind": "expression",
+        "value": "MIT"
+      }
+    },
+    {
       "package": "Microsoft.CodeCoverage",
       "version": "17.14.1",
       "contentHash": "pmTrhfFIoplzFVbhVwUquT+77CbGH+h4/3mBpdmIlYtBi9nAB+kKI6dN3A/nV4DFi3wLLx/BlHIPK+MkbQ6Tpg==",
@@ -85,8 +121,7 @@
       "contentHash": "UcnvaEaMvRckDDhyqY1OZkFwBqpZArkHFKB6dWaQWT9XTuNttNNX8Cqsb/Sic2LfJxsMLJUXnYrxY3iX5LN9pQ==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -99,8 +134,7 @@
       "contentHash": "4YdfvaoWn3tB1xQQHGrhRTFWJ8fGOqxThxduynSZy9ZFTiSaUi3vX4EK/kj8h2HQMwTlks9MWV1fv2WRBv5/1w==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -113,8 +147,7 @@
       "contentHash": "brDb5kgle2iY2lWHgeV/KOqnBEpVnlMFigGJ/WW7KP9Nj6C/t53f/h5boYyVXB0bEhgpL+ctbewDJMI+zAMj1w==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -127,8 +160,7 @@
       "contentHash": "/9IqkBeB7mE1enbN4Cfeu4HFPU9uR1JSJh2qwXfwr7SYBxETkTKRht/LoPfajmmlh+BJlH3jm79CLhQPFb9ovw==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -141,8 +173,7 @@
       "contentHash": "jB0UiYjpnneoBH1ZeXPlHYt4zUme6SZlnstL6gsH/0O/d5rOuN5lSIlOIfxXzapl8tAi7QmYOEogP09g/wcHzA==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -155,8 +186,7 @@
       "contentHash": "NBIfm8vWNi3UJ9OI9thvREJeV6KzEdPjQ4ONdH+yPWutGBpVnwLbXiEqdEFaGAFYpAluGCfyCwKFgH9pd2scfw==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -169,8 +199,7 @@
       "contentHash": "4Tn8eNg85x+ICDN4OLC7Dl/xvZNREZIf7VSOAdT4Q4KYf5Ip1zAk+0BAx8BsRTomgEpCYV4kKsNNnP/ZXUbQkw==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -183,8 +212,7 @@
       "contentHash": "z+dvl9uQnNzvq6Xco+UQyeujpP/BHs+ahHLPCBMxR5GW6M4JcsN1tupEgn5uWgR1fGCfmxS4QJEMt6eyizXGUA==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -197,8 +225,7 @@
       "contentHash": "2LzcuVjemeXR+WdY9wGIr8iGb7fYsDAit+IScxXX2XJnX0b++mWcE/WO6fEGIqhdMfSQM2ZS5JGMHYZix7YXZg==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -211,8 +238,7 @@
       "contentHash": "QtpQzuSZVyTPCuHW058yCs9Nj0394uUkNyFHS813nOmK9UgUdBdaprJ5PPsBgsQIpxADTsTkbaMMonykem6qdw==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -237,8 +263,7 @@
       "contentHash": "80VqW8eKxQaxBOLDNpLUdxOlxzWn/jqBSxNBCfD8GCjcshNDpFvUgKh8uvvZwvkfBbwmNPWPWHyy9F+RLd1dlQ==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -251,8 +276,7 @@
       "contentHash": "vm+PPso6vOwGeX52MdOPh6z/R6KHgxQUwqq7k7Jc9jhy2JOxO2KB4xfoJQBBp2Ni8M4zKgJ4r2a1dgrYG7+MKw==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -265,8 +289,7 @@
       "contentHash": "rAqf2Em2ZjLqNbcLJlboQnXNyJP604F960TsCKNiP00Ur6ExIc1mcwmNb8L2eTRT8RC8UKx/GjecoWcW2Sj7bw==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -279,8 +302,7 @@
       "contentHash": "dcp6eCIk6ZpE3CTNmIna0ifgxsPel/MtOc23/Y/AJlD9SZZr7bhlKK2DAXYlrz81yMkMi6el/LHHUFKCZ3ufuQ==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -293,8 +315,7 @@
       "contentHash": "xt6c/PWLL6+CiBiZA3PWRSfkwcPh+HCwiOLrgSUkhzBT7lrT/+QpIKPeuCQyDPspwOuG1q0cbJhuiGpRjr4UNQ==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -307,8 +328,7 @@
       "contentHash": "q3f2GLZebtxWG/pDtckPrgIWV22pVmSLSLEkncdmbUz7Z6atwF2wn9ag5cZCc/ndcGe7ffHJom98scauFG+oNQ==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -321,8 +341,7 @@
       "contentHash": "p6NUEkmlaB+FujQZTtyNBKFULQO+Fj8SKuYdYHASQso+RkeYdFDPNsMM4mtOHqx1GZNQnZm/inmsqGkja/Dw2w==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -335,8 +354,7 @@
       "contentHash": "O2fXL6JmtkFwkigxS8fPTQpLXxGDjgZco5D+h88s++Cl0bDCs023PVkpNoifciJ+f30I82jnp8tpwF0wCLdFtA==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -349,8 +367,7 @@
       "contentHash": "SwcbEBtkECq3D2oywvHkm46fyrX9Dd2JPWphDnHUc2+cUWR1Mdo41atAjh/9iZjgQxuvbKfZKXqostT/LZfefA==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -363,8 +380,7 @@
       "contentHash": "CfFSNbVSXSl8UTH453c0HoY5owcpaY1PMh1xsB+3NWcEq6WUSPHRotydbnMJtmw7Kybp6cTba8e+/uaJI52ANw==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -377,8 +393,7 @@
       "contentHash": "8Qx57p3sUAajSZHLQf8eihZqMtSIeI4fZ1JVpL4fvg4QqSbbgJkN0X0owX1cVJJRW2Xw4uqtVv9F7LgdXOBQHQ==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -391,8 +406,7 @@
       "contentHash": "8e79uonXzgIsZbdgc5pa2Ybk5W+vUbd+gfGS50E+BW9ApRv9s0qL1DTyqLv7VQEPxTHS/l8Y0AtS7K8do+TczQ==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -405,8 +419,7 @@
       "contentHash": "4HbWayQiJdw0lYthC45rElah2mJJeSlHDu3rcIrinGe95JdOt6I/vWQTNUFXiujIsHv3Z8MyA79ZC5P1Ww+jNg==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -419,8 +432,7 @@
       "contentHash": "Q06Q90D3qnrsKtf1QlaMELCED3ZdMV5SGIRIERUQTTSCoqTNKSitx3KMRgLdxBeqI5ZcbOu5InOu6xQ6o6zmUg==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -433,8 +445,7 @@
       "contentHash": "EeN/33S418m9oWEaZY4N5T+BNxtOqNTIFoFbIgBKwylh4OJPKIWFAzbIhpTdNbwUs26MhkmbLCAbdY+YCJ1dIQ==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -447,8 +458,7 @@
       "contentHash": "4wcIU0rE04ejEfCwHTftu9O8fgH6CRYCe+tseRapikUBn1Kic3QdO7ku22SwFyLrzdWGYPUZMEgv57ZYuuc5gA==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -461,8 +471,7 @@
       "contentHash": "1bbZqqCJTPba3inTADExbp/9PsGVyvGOX3zr6tFr7ySCgVkX9Lpw7BV0TizktNItd3SsbUu1sQfSAYm1GZMoNw==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -633,8 +642,7 @@
       "contentHash": "O/RzNwWoDzehkLlAG9hR8xooY5L41U7VUaYlcKvE3+FhHohBJqF10oLUzuv0v59VeJ62hv3uw9VoeX12zej7Sg==",
       "projects": [
         "src/Praxis.Worker",
-        "tests/Praxis.Api.Tests",
-        "tests/Praxis.Architecture.Tests"
+        "tests/Praxis.Api.Tests"
       ],
       "declaredLicense": {
         "kind": "expression",
@@ -775,6 +783,24 @@
       "declaredLicense": {
         "kind": "expression",
         "value": "Apache-2.0"
+      }
+    },
+    {
+      "package": "YamlDotNet",
+      "version": "18.1.0",
+      "contentHash": "5K+9KFg2TdTl7VXv88Qzi/0lqK6JFoNP3lRuImPYGRV7K/QYklDyTrj4+A+KAki1JsQi6qKY+hDyY7d6WRqjrw==",
+      "projects": [
+        "src/Praxis.Infrastructure",
+        "src/Praxis.SyncHost",
+        "src/Praxis.Worker",
+        "tests/Praxis.Architecture.Tests",
+        "tests/Praxis.Infrastructure.Tests",
+        "tests/Praxis.SyncHost.Tests",
+        "tools/Praxis.RecoveryCheck"
+      ],
+      "declaredLicense": {
+        "kind": "expression",
+        "value": "MIT"
       }
     }
   ]
