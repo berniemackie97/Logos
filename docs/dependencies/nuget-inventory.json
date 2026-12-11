@@ -776,6 +776,24 @@
         "kind": "expression",
         "value": "Apache-2.0"
       }
+    },
+    {
+      "package": "YamlDotNet",
+      "version": "18.1.0",
+      "contentHash": "5K+9KFg2TdTl7VXv88Qzi/0lqK6JFoNP3lRuImPYGRV7K/QYklDyTrj4+A+KAki1JsQi6qKY+hDyY7d6WRqjrw==",
+      "projects": [
+        "src/Praxis.Infrastructure",
+        "src/Praxis.SyncHost",
+        "src/Praxis.Worker",
+        "tests/Praxis.Architecture.Tests",
+        "tests/Praxis.Infrastructure.Tests",
+        "tests/Praxis.SyncHost.Tests",
+        "tools/Praxis.RecoveryCheck"
+      ],
+      "declaredLicense": {
+        "kind": "expression",
+        "value": "MIT"
+      }
     }
   ]
 }
