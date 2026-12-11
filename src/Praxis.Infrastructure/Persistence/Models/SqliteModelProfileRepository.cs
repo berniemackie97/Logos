@@ -1,5 +1,5 @@
 using Microsoft.Data.Sqlite;
-using Praxis.Application.Models;
+using Praxis.Application.Inference;
 using Praxis.Domain.Models;
 
 namespace Praxis.Infrastructure.Persistence.Models;

@@ -8,7 +8,7 @@ namespace Praxis.Application.Agents.Tools;
 /// Saves an agent-authored document (budget, report, plan) as a captured Markdown source in the
 /// owner's Praxis Artifacts folder, with a sources section linking its evidence. Requires allow_edits.
 /// </summary>
-public sealed class ArtifactCreateTool(IArtifactWriter writer, IAgentConversationRepository repository, TimeProvider clock) : IAgentTool
+public sealed class ArtifactCreateTool(IArtifactWriter writer, IArtifactStore repository, TimeProvider clock) : IAgentTool
 {
     public AgentToolDefinition Definition { get; } = new("artifact_create",
         "Save a document you wrote (budget, plan, report, summary) into the owner's Praxis library as editable Markdown. Include tables in Markdown. List the sourceIds you relied on in 'evidence' so the document links its sources. Returns artifactId for artifact_update. Requires the owner to allow edits.",

@@ -1,4 +1,3 @@
-using Praxis.Application.Agents;
 using Praxis.Application.Agents.Memory;
 using Praxis.Application.Processing;
 using Praxis.Domain.Agents;
@@ -6,7 +5,7 @@ using Praxis.Domain.Agents;
 namespace Praxis.Application.Desktop.Actions;
 
 /// <summary>Authenticated first-party control of background learning and processor drain/resume.</summary>
-public sealed class BrainWorkActions(AgentLearningReviewer learning, IAgentRunJournal journal, IProcessingControls controls,
+public sealed class BrainWorkActions(AgentLearningReviewer learning, ILearningJournal journal, IProcessingControls controls,
     ProcessingPipeline pipeline) : IDesktopActionGroup
 {
     public IEnumerable<DesktopAction> Actions =>
