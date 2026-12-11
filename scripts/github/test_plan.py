@@ -18,7 +18,7 @@ class RoadmapValidationTests(unittest.TestCase):
     def test_complete_roadmap(self):
         items, dependencies = validate(self.plan)
 
-        self.assertEqual(257, len(items))
+        self.assertEqual(265, len(items))
         self.assertEqual(97, items[545]["parent"])
         self.assertEqual(("M5", "P1", "intelligence"),
                          (items[545]["stage"], items[545]["priority"], items[545]["area"]))
