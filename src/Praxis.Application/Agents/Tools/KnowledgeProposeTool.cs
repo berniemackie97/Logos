@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Praxis.Application.Agents.Memory;
 using Praxis.Domain.Agents;
 using Praxis.Domain.Knowledge;
 using Praxis.Domain.Policy;
@@ -11,7 +12,7 @@ namespace Praxis.Application.Agents.Tools;
 /// a relation, or a source's data category. With allow_edits knowledge changes apply at once and
 /// are recorded; otherwise (and always for categories) they wait for owner review.
 /// </summary>
-public sealed class KnowledgeProposeTool(IAgentConversationRepository repository, ProposalApplier applier) : IAgentTool
+public sealed class KnowledgeProposeTool(IAgentProposalStore repository, IAgentMemoryStore memories, ProposalApplier applier) : IAgentTool
 {
     public AgentToolDefinition Definition { get; } = new("knowledge_propose",
         $$"""
@@ -32,7 +33,7 @@ public sealed class KnowledgeProposeTool(IAgentConversationRepository repository
     public Task<AgentToolOutput> InvokeAsync(JsonElement arguments, AgentToolContext context, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (context.OwnerCorrectionId is { } ownerId && repository.ReadMemory(ownerId) is not { Status: AgentMemory.Active or AgentMemory.Proposed })
+        if (context.OwnerCorrectionId is { } ownerId && memories.ReadMemory(ownerId) is not { Status: AgentMemory.Active or AgentMemory.Proposed })
         {
             return Task.FromResult(AgentToolOutput.Error("owner_correction_unavailable", "The owner correction was discarded or forgotten. No repair was created."));
         }

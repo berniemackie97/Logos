@@ -5,7 +5,7 @@ using Praxis.Domain.Agents;
 namespace Praxis.Application.Agents.Tools;
 
 /// <summary>The owner's accepted preferences and standing facts, optionally filtered by words.</summary>
-public sealed class MemoryRecallTool(IAgentConversationRepository repository, IChatMemoryStore? chats = null) : IAgentTool
+public sealed class MemoryRecallTool(IAgentMemoryStore repository, IChatMemoryStore? chats = null) : IAgentTool
 {
     public const string ToolName = "memory_recall";
     public AgentToolDefinition Definition { get; } = new(ToolName,

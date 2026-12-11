@@ -16,82 +16,97 @@ concurrency:
 jobs:
   verify:
     name: Verify ${{ matrix.os }}
-    runs-on: [self-hosted, "${{ matrix.runner }}"]
-    timeout-minutes: 25
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
         include:
+          # Standard GitHub-hosted runners only: free for this public repository.
           - os: Linux
-            runner: praxis-linux
+            runner: ubuntu-24.04
+            timeout: 30
           - os: macOS
-            runner: praxis-macos
+            runner: macos-26
+            timeout: 45
           - os: Windows
-            runner: praxis-windows
+            runner: windows-2025
+            timeout: 30
     steps:
-      - name: Refuse external fork code on owner-operated runners
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
-        run: exit 1
-      - name: Verify worker operating system
-        env:
-          EXPECTED_OS: ${{ matrix.os }}
-          ACTUAL_OS: ${{ runner.os }}
-        run: node -e "if (process.env.EXPECTED_OS !== process.env.ACTUAL_OS) process.exit(1)"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
       - run: dotnet --version
       - run: dotnet restore Praxis.slnx --locked-mode
       - run: dotnet build Praxis.slnx -c Release --no-restore
+        id: build
       - run: dotnet test Praxis.slnx -c Release --no-build --no-restore
+      # Every later check runs even when a test fails, so one failure does not hide the others.
+      - name: Ensure the Metal compiler is installed
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'macOS') }}
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
       - name: Build the native macOS workbench
-        if: matrix.os == 'macOS'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'macOS') }}
         run: bash scripts/macos/build-desktop.sh
       - name: Verify the macOS worker connection
-        if: matrix.os == 'macOS'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'macOS') }}
         run: bash scripts/macos/test-worker-session.sh
       - run: node --version
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: node --check integrations/obsidian/src/main.js
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: node --check integrations/obsidian/src/archive-session.js
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: node --check integrations/obsidian/src/cli-process.js
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: node --test integrations/obsidian/test/archive-session.test.js
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: node --check integrations/obsidian/scripts/package.js
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: node integrations/obsidian/scripts/package.js artifacts/obsidian/praxis-vault
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: node --check artifacts/obsidian/praxis-vault/main.js
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: node --test integrations/obsidian/test/packaged-plugin.test.js
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: node --check integrations/obsidian/scripts/install-local.js
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: node --test integrations/obsidian/test/install-local.test.js
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: dotnet publish src/Praxis.Api/Praxis.Api.csproj -c Release --no-build --no-restore -o artifacts/publish
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: python3 scripts/release/smoke_api.py
-        if: matrix.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 scripts/release/smoke_vault_cli.py
-        if: matrix.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 scripts/release/smoke_worker_protocol.py
-        if: matrix.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 scripts/release/smoke_worker_lifecycle.py
-        if: matrix.os == 'Linux' || matrix.os == 'macOS'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux' || matrix.os == 'macOS') }}
       - run: python3 scripts/release/smoke_catalog_recovery.py
-        if: matrix.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 scripts/release/smoke_recovery_set.py
-        if: matrix.os == 'Linux' || matrix.os == 'macOS'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux' || matrix.os == 'macOS') }}
       - run: node --test integrations/obsidian/test/archive-session-cli.test.js
-        if: matrix.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: node --test integrations/obsidian/test/install-local-cli.test.js
-        if: matrix.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 -m unittest discover -s scripts/release -p 'test_*.py' -v
-        if: matrix.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 scripts/release/dependency_inventory.py --check
-        if: matrix.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: dotnet format Praxis.slnx --verify-no-changes --no-restore
-        if: matrix.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 scripts/github/plan.py
-        if: matrix.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 -m unittest discover -s scripts/github -p test_plan.py -v
-        if: matrix.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 -m unittest discover -s scripts/research -p 'test_*.py' -v
-        if: matrix.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 -m unittest discover -s scripts/training -p 'test_*.py' -v
-        if: matrix.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 scripts/research/local_catalog_probe.py
-        if: matrix.os == 'Linux'
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}

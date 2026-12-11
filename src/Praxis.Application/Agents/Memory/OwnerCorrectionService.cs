@@ -102,7 +102,7 @@ public sealed partial class OwnerCorrectionService(IAgentConversationRepository 
                 }                // Validate the whole mapping before any graph correction can run.
                 JsonElement[] validated = changes.EnumerateArray().Select(change => Validate(change, candidates, statement)).ToArray();
                 mapped = validated.Length;
-                KnowledgeProposeTool propose = new(conversations, applier);
+                KnowledgeProposeTool propose = new(conversations, conversations, applier);
                 AgentToolRegistry registry = new([propose], conversations, clock);
                 AgentToolContext context = new(conversationId, profile.BackendId, profile.IsLocal, permission, mayDisclose, statement, ExpectedKnowledge: expected, OwnerCorrectionId: memoryId);
                 foreach (JsonElement change in validated)

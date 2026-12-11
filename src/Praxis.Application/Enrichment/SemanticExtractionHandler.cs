@@ -1,6 +1,5 @@
 using Praxis.Application.Inference;
 using Praxis.Application.Knowledge;
-using Praxis.Application.Models;
 using Praxis.Application.Processing;
 using Praxis.Application.Text;
 using Praxis.Domain.Enrichment;

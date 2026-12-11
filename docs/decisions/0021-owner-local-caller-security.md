@@ -2,6 +2,8 @@
 
 **Status:** Owner-approved local caller policy, merged in PR #139 / closed #129. **Local caller controls and cross-platform/GUI denial tests remain separately gated** by #107/#112/#117/#215 and actual CI (#137). This ADR does not authorize enabling an integration or remotely reachable private-data service.
 
+**Amendment 1 (2026-12-11):** adds a `component` grant for first-party Praxis components. See [Amendment 1](#amendment-1-component-grants-for-praxis-components). Where it differs from the text below, the amendment applies to `component` grants only; the rest of this ADR is unchanged.
+
 ## Scope and evidence
 
 Praxis's first-party application will serve one logged-in OS owner using owner-private local data. At the audited baseline, `src/Praxis.Api/Program.cs` registers only `/health/live`; it has no private-data route, authentication middleware, paired integration, IPC endpoint or user interface. `Praxis.Storage` offers an explicitly called plaintext local catalog with immutable originals and processing results; its caller-supplied paths, source IDs and idempotency keys **are not identities or authorization grants**. Therefore existing tests can establish that the current API has no private routes, not that future identity, network or OS isolation is implemented.
@@ -100,3 +102,82 @@ Audit records contain UTC time, event type, opaque correlation/grant identifier,
 - **#129:** the owner merged PR #139 and closed the decision spike. That merge accepted the **policy**, not passing CI, protected-IPC implementation or OS-account isolation; the latter tests remain in #107/#215 and the [owner-local verification matrix](../testing/owner-local-caller-security.md). No other security issue becomes Done because the decision was merged.
 
 See [executable security verification plan](../testing/owner-local-caller-security.md).
+
+## Amendment 1: component grants for Praxis components
+
+**Status:** approved in principle by the owner for synthetic data only (Praxis decision register A27–A34). Tracked by #573 and #574 (parts of #107). Merging this authorizes no use with owner data; the Keychain same-user test and a separate owner decision are required first.
+
+### Why
+
+[ADR 0059](0059-logos-praxis-core-boundary.md) makes Logos the knowledge authority that other Praxis components consume, and retires the native first-party UI. One component, the Praxis user experience, needs source-scoped read access on the same machine. This ADR anticipated only `extension` and `mcp` integrations, and pairing through the first-party UI.
+
+### Grant and transport
+
+| Concern | Rule for `component` grants |
+| --- | --- |
+| Grant kind | `component`, alongside `extension` and `mcp`. Operations: search and open cited text. Read-only; no capture, write, delete, delegation or model call. |
+| Issuer and authority | Logos issues, verifies and revokes its own grants because it is the resource and authorization authority. This does not make Logos a platform identity provider, and there is no separate Praxis credential store. |
+| Trust bootstrap | The owner runs a Logos command in their OS session, confirms each source id by title and sets an expiry. No wildcard, no automatic additions, at most 100 sources, no grant without expiry. |
+| Server authentication | TLS using the platform's libraries, with a certificate for `127.0.0.1` pinned by the client at pairing. Validation is never disabled and there is no plaintext fallback. |
+| Client authentication | A single-use pairing code (5 minutes, rate limited, consumed atomically) yields a renewal secret; renewal rotates it and yields an access token of at most 15 minutes. Reuse of a consumed secret revokes the family. |
+| Why not inherited pipes | Trusting a process because it spawned or was spawned by Logos would decide cross-component trust by parentage. Internal Logos IPC is unaffected. |
+| Listener | A TLS endpoint separate from the health listener, bound only to `127.0.0.1`. Private routes are unreachable on any other endpoint. The Host and Origin rules above apply. |
+
+Credential entropy, verifier storage, audit content, quotas and error rules are those already stated above.
+
+### Execution gate
+
+This replaces "no source-bearing routes" only as follows. The listener is **off by default** and starts only with an explicit enable setting and data root. It serves only a fixture root that a Logos command created in an empty, owner-only directory, whose recorded canonical path, filesystem identity and random id match both a marker file and the catalog. Symlinked, traversing, existing-catalog and owner-data paths are refused. These checks reduce mistakes; they cannot prove content is synthetic, and putting real data into a fixture root is prohibited.
+
+### Effective view
+
+The effective set is the grant's source allowlist, intersected with active sources, their latest revision with completed text extraction, and the policies below. The grant only narrows. A source that cannot be evaluated is excluded.
+
+- Every catalog source belongs to the single owner-local security space until Logos implements more.
+- A source the owner pinned local-only (`source_categories.local_only`) is excluded from component grants. A later, separately reviewed policy may authorize local-only processing.
+
+A response depends only on the query and the effective set. Ranking uses each hit's own text and the query, not corpus-wide statistics such as `bm25()`. Matching uses extracted text, never file names or paths. A query with no searchable term returns no hits; more than 16 terms, or a term over 64 code points, is `invalid_request`. Unknown, ungranted, excluded, revoked and stale references return the same `404`. Owner-facing search is unchanged.
+
+### Grant store and live administration
+
+The catalog and the security registry each hold an exclusive lease for as long as they are open, so neither can be administered by a second process while the listener runs. The security registry is also the device and space identity store, with its own snapshot semantics.
+
+Component grants therefore live in one small store of their own, `integration.sqlite`, in an owner-private directory outside the catalog and identity directories. For fixtures it is inside the fixture root.
+
+- **No session lock.** Every operation, by the listener or by an owner command, is one SQLite transaction; writes take the write lock when they begin. SQLite is the only serialization point: no lock service, IPC administration surface or in-memory copy of grant state.
+- **Atomicity.** A pairing code is consumed by a conditional update. Renewal swaps the verifier by compare-and-swap and replies only after commit. Verifiers of consumed renewal secrets are retained, and presenting one revokes the family in the same transaction.
+- **Immediate revocation.** Grant state is read when a request is admitted and read again after the response is built, before it is sent. If the grant was revoked or expired the result is discarded with `401`; if its source list changed the result is discarded with `503` so the client asks again. No response whose final check starts after a revoke or source-removal command has returned carries the removed access. Bytes already past that check may still arrive.
+- **Supported while the listener runs:** grant creation, source removal, revocation, listing, pairing, renewal and replay handling.
+- **Titles at grant creation.** The listener publishes the grantable source ids and titles into the grant store when it starts; the catalog cannot change while it holds it. With the listener stopped, the command reads the catalog and refreshes that list. The list is only what the owner is shown: access is always computed from the catalog.
+- **Source changes are different.** Adding, editing or revoking catalog sources needs the catalog lease, so fixtures stop the listener for them. This is not evidence of live source revocation, which is out of scope for this slice.
+- **Failure** to read or write the store denies the request.
+
+### Authorization revision
+
+`authorizationRevision` is HMAC-SHA256 under a Logos-held key over the effective view only, encoded as 43 characters of unpadded base64url. Excluded sources never influence it.
+
+The message is, with integers big-endian and `str(x)` meaning a 4-byte length followed by UTF-8:
+
+```
+"logos.authorization-view" 0x00 0x01
+uint32 source count
+per source, in ascending order of the 16-byte source id:
+  sourceId (16 bytes, RFC 4122 order) · itemId (16) · uint32 revision ·
+  sourceDigest (32) · str(processorKey) · textDigest (32) · str(title)
+```
+
+`processorKey` and `textDigest` (SHA-256 of the stored extracted bytes) are the identity of the extracted text, as in citations, so re-extraction under an unchanged revision changes the value. `title` is the title as displayed. The value and the data it describes are read in one catalog transaction.
+
+**Key custody.** 32 bytes from the OS CSPRNG, created once when the grant store is initialized and kept in that store (`0600` in a `0700` directory). It is never logged, returned, exported or included in diagnostics. It persists across restarts. The listener refuses to start if the store lacks a valid key; it never creates one implicitly. The TLS private key is held under the same rules.
+
+**Rotation** is an explicit owner command. Every revision value changes, so clients clear what they show; grants are unaffected. Certificate rotation requires pairing again.
+
+**Loss and recovery.** The grant store is not part of catalog snapshots or recovery sets and must not be restored from a copy, because that could revive revoked grants or consumed secrets. If it is lost or damaged, the listener fails closed; the owner initializes a new one, which has a new key and certificate and no grants, and pairs again. The catalog is unaffected.
+
+### Residual risks
+
+A stolen unexpired bearer token works within its scope until expiry or revocation. Response time may depend on total index size. Same-user code is not defended against, as stated above; this includes reading the grant store. A request that passed its final check just before a revocation may still be delivered.
+
+### Verification before the gate is lifted
+
+Real-socket tests for binding, Host and Origin refusal, TLS pinning against an impostor, pairing races, renewal replay, expiry, and revocation and source removal by a second process while the listener runs and with a request in flight; fixture-root refusals; a differential test showing hidden-source changes leave responses unchanged; identical denial bodies; key persistence across restart; and the dependency fence showing no new coupling to quarantined code.

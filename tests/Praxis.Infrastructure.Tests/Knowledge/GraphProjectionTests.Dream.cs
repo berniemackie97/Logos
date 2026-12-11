@@ -18,7 +18,7 @@ public sealed partial class GraphProjectionTests
         await Accept(catalog, source);
         Guid entity = Single(catalog, "Client").EntityId;
         ProposalApplier applier = new(catalog.Knowledge, catalog.Policy);
-        KnowledgeProposeTool tool = new(catalog.Agents, applier);
+        KnowledgeProposeTool tool = new(catalog.Agents, catalog.Agents, applier);
         catalog.Agents.SaveBackend(new AgentBackendProfile("local", AgentBackendKinds.OpenAiCompatible, "http://127.0.0.1:11434/v1", "fixture", null, null, true));
         Guid chat = catalog.Agents.Create("local", "Dream").ConversationId;
         AgentToolContext context = new(chat, "local", true, ToolPermissions.ProposeEdits, _ => true);
@@ -47,7 +47,7 @@ public sealed partial class GraphProjectionTests
         catalog.Agents.SaveBackend(new AgentBackendProfile("local", AgentBackendKinds.OpenAiCompatible, "http://127.0.0.1:11434/v1", "fixture", null, null, true));
         Guid chat = catalog.Agents.Create("local", "Category review").ConversationId;
         ProposalApplier applier = new(catalog.Knowledge, catalog.Policy);
-        KnowledgeProposeTool tool = new(catalog.Agents, applier);
+        KnowledgeProposeTool tool = new(catalog.Agents, catalog.Agents, applier);
         AgentToolContext context = new(chat, "local", true, ToolPermissions.ProposeEdits, _ => true);
         using JsonDocument args = JsonDocument.Parse($$"""{"kind":"source_category","sourceId":"{{source.SourceId}}","category":"personal","rationale":"Review classification."}""");
         await tool.InvokeAsync(args.RootElement, context, CancellationToken.None);
@@ -67,7 +67,7 @@ public sealed partial class GraphProjectionTests
         Guid entity = Single(catalog, "Client").EntityId;
         AgentToolContext context = new(Guid.NewGuid(), "remote", false, ToolPermissions.ProposeEdits, _ => false);
         using JsonDocument args = JsonDocument.Parse($$"""{"entityId":"{{entity}}","kind":"entity_type","entityType":"technology","rationale":"Untrusted request."}""");
-        KnowledgeProposeTool propose = new(catalog.Agents, new ProposalApplier(catalog.Knowledge, catalog.Policy));
+        KnowledgeProposeTool propose = new(catalog.Agents, catalog.Agents, new ProposalApplier(catalog.Knowledge, catalog.Policy));
         Assert.Contains("evidence_unavailable", (await propose.InvokeAsync(args.RootElement, context, CancellationToken.None)).Content, StringComparison.Ordinal);
         Assert.Contains("evidence_withheld", (await new KnowledgeEntityTool(catalog.Knowledge).InvokeAsync(args.RootElement, context, CancellationToken.None)).Content, StringComparison.Ordinal);
         Assert.Contains("evidence_withheld", (await new KnowledgeRelatedTool(catalog.Knowledge).InvokeAsync(args.RootElement, context, CancellationToken.None)).Content, StringComparison.Ordinal);

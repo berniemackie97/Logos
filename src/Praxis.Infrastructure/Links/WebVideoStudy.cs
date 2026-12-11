@@ -4,7 +4,6 @@ using Praxis.Application.Agents.Tools;
 using Praxis.Application.Inference;
 using Praxis.Application.Links;
 using Praxis.Application.Media;
-using Praxis.Application.Models;
 using Praxis.Application.Verification;
 using Praxis.Domain.Models;
 
