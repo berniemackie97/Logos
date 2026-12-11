@@ -9,4 +9,7 @@ namespace Praxis.Infrastructure.Tests.Support;
 internal static class TestPaths
 {
     internal static readonly string Temp = FileSystemPaths.Canonicalize(Path.GetTempPath());
+
+    /// <summary>An absolute path to a real executable, valid on every platform, for CLI backend profiles.</summary>
+    internal static readonly string Executable = Environment.ProcessPath!;
 }

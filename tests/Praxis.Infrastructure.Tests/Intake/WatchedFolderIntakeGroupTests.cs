@@ -194,11 +194,11 @@ public sealed class WatchedFolderIntakeGroupTests : IDisposable
         Assert.Equal(second, roots[1].GetProperty("path").GetString());
 
         using JsonDocument invalid = await Send(protocol,
-            $$"""{"requestId":"denied","action":"intakeApproveRoot","path":"{{dataRoot}}"}""");
+            JsonSerializer.Serialize(new { requestId = "denied", action = "intakeApproveRoot", path = dataRoot }));
         Assert.False(invalid.RootElement.GetProperty("ok").GetBoolean());
 
         using JsonDocument approved = await Send(protocol,
-            $$"""{"requestId":"yes","action":"intakeApproveRoot","path":"{{second}}"}""");
+            JsonSerializer.Serialize(new { requestId = "yes", action = "intakeApproveRoot", path = second }));
         Assert.True(approved.RootElement.GetProperty("ok").GetBoolean());
 
         string missing = Path.Combine(workspace, "not-trusted");

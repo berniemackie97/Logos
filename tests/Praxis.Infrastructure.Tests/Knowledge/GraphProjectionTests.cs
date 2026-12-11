@@ -910,6 +910,7 @@ public sealed partial class GraphProjectionTests : IDisposable
 
     public void Dispose()
     {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         if (Directory.Exists(workspace))
         {
             Directory.Delete(workspace, recursive: true);

@@ -4,6 +4,7 @@ using Praxis.Domain.Agents;
 using Praxis.Domain.Policy;
 using Praxis.Infrastructure.Composition;
 using Praxis.Infrastructure.Persistence;
+using Praxis.Infrastructure.Tests.Support;
 using Xunit;
 
 namespace Praxis.Infrastructure.Tests.Agents;
@@ -16,7 +17,7 @@ public sealed partial class AgentRuntimeTests
         Guid id;
         using (SqliteCatalog catalog = SqliteCatalog.Open(root, clock))
         {
-            AgentBackendProfile profile = new("codex", AgentBackendKinds.Codex, null, "default", null, "/usr/bin/true", true);
+            AgentBackendProfile profile = new("codex", AgentBackendKinds.Codex, null, "default", null, TestPaths.Executable, true);
             catalog.Agents.SaveBackend(profile);
             AgentConversation chat = catalog.Agents.Create(profile.BackendId, "context");
             id = chat.ConversationId;

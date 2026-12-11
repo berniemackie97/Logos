@@ -351,6 +351,7 @@ public sealed partial class LinkIntakeTests : IDisposable
 
     public void Dispose()
     {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         if (Directory.Exists(workspace))
         {
             Directory.Delete(workspace, recursive: true);

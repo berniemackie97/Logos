@@ -5,6 +5,7 @@ using Praxis.Domain.Agents;
 using Praxis.Domain.Policy;
 using Praxis.Infrastructure.Composition;
 using Praxis.Infrastructure.Persistence;
+using Praxis.Infrastructure.Tests.Support;
 using Xunit;
 
 namespace Praxis.Infrastructure.Tests.Agents;
@@ -17,7 +18,7 @@ public sealed partial class AgentRuntimeTests
     public async Task CliAutomaticallyReceivesOnlyCurrentGrantedExcerptsAndRecordsItsSelection(string kind, bool useTools)
     {
         using SqliteCatalog catalog = await SeededAsync();
-        AgentBackendProfile profile = new(kind, kind, null, "default", null, "/usr/bin/true", true);
+        AgentBackendProfile profile = new(kind, kind, null, "default", null, TestPaths.Executable, true);
         catalog.Agents.SaveBackend(profile);
         AgentConversation chat = catalog.Agents.Create(profile.BackendId, "brain context");
         Guid source = Assert.Single(catalog.Search.Query("lease", 10)).SourceId;
@@ -70,7 +71,7 @@ public sealed partial class AgentRuntimeTests
     public async Task SourceIndependentChatDoesNotDiscloseIncidentalBrainMatches(string prompt, bool useTools)
     {
         using SqliteCatalog catalog = await SeededAsync();
-        AgentBackendProfile profile = new("codex", AgentBackendKinds.Codex, null, "default", null, "/usr/bin/true", true);
+        AgentBackendProfile profile = new("codex", AgentBackendKinds.Codex, null, "default", null, TestPaths.Executable, true);
         catalog.Agents.SaveBackend(profile);
         AgentConversation chat = catalog.Agents.Create(profile.BackendId, "direct reply");
         Guid lease = Assert.Single(catalog.Search.Query("lease", 10)).SourceId;
@@ -142,7 +143,7 @@ public sealed partial class AgentRuntimeTests
         Assert.True(await Praxis.Infrastructure.Tests.Support.ProcessingDriver.Text(catalog).ProcessNextAsync());
         Assert.NotEmpty(catalog.Search.Query("Conquer Online", 10));
 
-        AgentBackendProfile cloud = new("codex", AgentBackendKinds.Codex, null, "default", null, "/usr/bin/true", true);
+        AgentBackendProfile cloud = new("codex", AgentBackendKinds.Codex, null, "default", null, TestPaths.Executable, true);
         catalog.Agents.SaveBackend(cloud);
         catalog.Policy.SaveCategory(new SourceCategory(sourceId, DataCategories.Documents, SourceCategory.OwnerOrigin, false));
         PolicyService policy = new(catalog.Policy);
@@ -176,7 +177,7 @@ public sealed partial class AgentRuntimeTests
     {
         using SqliteCatalog catalog = await SeededAsync();
         Guid source = Assert.Single(catalog.Search.Query("lease", 10)).SourceId;
-        AgentBackendProfile remote = new("codex", AgentBackendKinds.Codex, null, "default", null, "/usr/bin/true", true);
+        AgentBackendProfile remote = new("codex", AgentBackendKinds.Codex, null, "default", null, TestPaths.Executable, true);
         catalog.Agents.SaveBackend(remote);
         catalog.Policy.SaveCategory(new SourceCategory(source, DataCategories.Documents, SourceCategory.OwnerOrigin, false));
         PolicyService policy = new(catalog.Policy);
