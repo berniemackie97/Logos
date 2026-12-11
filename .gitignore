@@ -15,7 +15,9 @@ secrets.json
 *.pfx
 *.key
 
-artifacts/
+# Build output: dotnet publish uses artifacts/, the macOS scripts use .artifacts/
+/artifacts/
+.artifacts/
 
 # Generated Python test/roadmap bytecode
 __pycache__/
