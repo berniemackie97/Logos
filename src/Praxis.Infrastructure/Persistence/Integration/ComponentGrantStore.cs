@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.Data.Sqlite;
 using Praxis.Application.Integration;
+using Praxis.Infrastructure.FileSystem;
 
 namespace Praxis.Infrastructure.Persistence.Integration;
 
@@ -171,18 +172,7 @@ public sealed partial class ComponentGrantStore
 
     private static string RequirePrivateDirectory(string directory)
     {
-        if (!Path.IsPathFullyQualified(directory) || !Directory.Exists(directory) ||
-            (File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
-        {
-            throw new InvalidDataException("The grant store directory must be an existing absolute directory, not a link.");
-        }
-
-        if (!OperatingSystem.IsWindows() && (File.GetUnixFileMode(directory) &
-            ~(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute)) != 0)
-        {
-            throw new UnauthorizedAccessException("The grant store directory must be private to its owner.");
-        }
-
+        PrivateDirectory.Require(directory);
         return directory;
     }
 

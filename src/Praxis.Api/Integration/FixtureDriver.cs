@@ -147,7 +147,20 @@ public static class FixtureDriver
     private static async Task<object> AddAsync(FixtureRoot fixture, SqliteCatalog catalog, string file, string name, CancellationToken cancellationToken)
     {
         string path = Path.Combine(fixture.SourceDirectory, Path.GetFileName(name));
-        File.Copy(file, path, overwrite: false);
+
+        // Copied through a new owner-only file: File.Copy would keep the source's wider mode.
+        FileStreamOptions options = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write };
+        if (!OperatingSystem.IsWindows())
+        {
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        }
+
+        await using (FileStream destination = new(path, options))
+        await using (FileStream source = File.OpenRead(file))
+        {
+            await source.CopyToAsync(destination, cancellationToken);
+        }
+
         return await CaptureAsync(catalog, path, cancellationToken);
     }
 

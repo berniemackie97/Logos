@@ -42,7 +42,7 @@ public sealed class FixtureRoot
         FixtureRoot fixture = new(root, Guid.NewGuid().ToString("N"));
         foreach (string directory in new[] { root, fixture.CatalogDirectory, fixture.IntegrationDirectory, fixture.SourceDirectory })
         {
-            CreatePrivateDirectory(directory);
+            PrivateDirectory.Create(directory);
         }
 
         using (SqliteCatalog catalog = SqliteCatalog.Open(fixture.CatalogDirectory, clock))
@@ -51,8 +51,17 @@ public sealed class FixtureRoot
         }
 
         ComponentGrantStore.Initialize(fixture.IntegrationDirectory, fixture.FixtureId, clock);
-        File.WriteAllText(System.IO.Path.Combine(root, MarkerName),
-            JsonSerializer.Serialize(new Marker(root, DirectoryIdentity.Read(root), fixture.FixtureId)));
+        FileStreamOptions options = new() { Mode = FileMode.CreateNew, Access = FileAccess.Write };
+        if (!OperatingSystem.IsWindows())
+        {
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        }
+
+        using (StreamWriter marker = new(System.IO.Path.Combine(root, MarkerName), System.Text.Encoding.UTF8, options))
+        {
+            marker.Write(JsonSerializer.Serialize(new Marker(root, DirectoryIdentity.Read(root), fixture.FixtureId)));
+        }
+
         return fixture;
     }
 
@@ -70,11 +79,7 @@ public sealed class FixtureRoot
             throw new InvalidDataException("The directory is not a Logos fixture root.");
         }
 
-        if (!OperatingSystem.IsWindows() && (File.GetUnixFileMode(root) &
-            ~(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute)) != 0)
-        {
-            throw new UnauthorizedAccessException("A fixture root must be private to its owner.");
-        }
+        PrivateDirectory.Require(root);
 
         Marker marker = JsonSerializer.Deserialize<Marker>(File.ReadAllText(markerPath))
             ?? throw new InvalidDataException("The fixture marker is empty.");
@@ -157,19 +162,6 @@ public sealed class FixtureRoot
     }
 
     private static bool IsLink(string path) => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
-
-    private static void CreatePrivateDirectory(string path)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            Directory.CreateDirectory(path);
-            return;
-        }
-
-        UnixFileMode owner = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
-        Directory.CreateDirectory(path, owner);
-        File.SetUnixFileMode(path, owner);
-    }
 
     private sealed record Marker(string Path, string Identity, string FixtureId);
 }
