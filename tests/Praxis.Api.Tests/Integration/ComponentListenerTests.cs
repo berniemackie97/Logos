@@ -153,4 +153,48 @@ public sealed class ComponentListenerTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await harness.Get("/v1/authorization", next)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await harness.Get("/v1/authorization", token)).StatusCode);
     }
+
+    [Fact]
+    public async Task AnExpiredPairingCodeLooksLikeAnyOtherFailure()
+    {
+        await using ComponentHarness harness = await ComponentHarness.CreateAsync(("a.md", "alpha\n"));
+        await harness.StartAsync();
+        (_, string code, string certificate) = await harness.GrantAsync("a.md");
+        harness.Pin(certificate);
+
+        harness.Clock.Now = harness.Clock.Now.AddMinutes(5).AddSeconds(1);
+        string expired = await ComponentHarness.Refusal(await harness.Post("/v1/pair", new { code }), HttpStatusCode.Unauthorized);
+
+        Assert.Equal(expired, await ComponentHarness.Refusal(await harness.Post("/v1/pair", new { code = new string('A', 43) }), HttpStatusCode.Unauthorized));
+    }
+
+    [Fact]
+    public async Task AnExpiredGrantIsRefusedEvenWithAValidRenewalSecret()
+    {
+        await using ComponentHarness harness = await ComponentHarness.CreateAsync(("a.md", "alpha\n"));
+        await harness.StartAsync();
+        (Guid grantId, string renewal, string token) = await harness.PairAsync("a.md");
+
+        harness.Clock.Now = harness.Clock.Now.AddDays(1).AddMinutes(1);
+
+        await ComponentHarness.Refusal(await harness.Get("/v1/authorization", token), HttpStatusCode.Unauthorized);
+        await ComponentHarness.Refusal(await harness.Post("/v1/token", new { grantId = grantId.ToString("D"), renewalSecret = renewal }), HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task OnlyTheNumericLoopbackAddressIsServed()
+    {
+        await using ComponentHarness harness = await ComponentHarness.CreateAsync(("a.md", "alpha\n"));
+        await harness.StartAsync();
+
+        Assert.Equal("127.0.0.1", harness.Discovery!.Address);
+        using System.Net.Sockets.TcpClient reachable = new();
+        await reachable.ConnectAsync(System.Net.IPAddress.Loopback, harness.Discovery.Port);
+
+        // The rest of the loopback range, and every other interface, is not bound.
+        using System.Net.Sockets.TcpClient other = new();
+        await Assert.ThrowsAnyAsync<System.Net.Sockets.SocketException>(
+            () => other.ConnectAsync(System.Net.IPAddress.Parse("127.0.0.2"), harness.Discovery.Port));
+    }
 }
+
