@@ -14,7 +14,7 @@ namespace Praxis.Api.Integration;
 public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog catalog, TimeProvider clock)
 {
     private const int ConcurrentRequestsPerGrant = 8;
-    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(30);
+    private const int MaximumResponseBytes = 512 * 1024;
 
     private readonly ConcurrentDictionary<Guid, int> active = new();
     private readonly UnauthenticatedLimiter limiter = new(clock);
@@ -22,6 +22,12 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
 
     /// <summary>The exact Host value requests must carry, known once the port is bound.</summary>
     public void Bind(int port) => host = "127.0.0.1:" + port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// The longest a request may take. It is checked before the final grant check, so a response is never sent late;
+    /// work already running inside the catalog is not interrupted, only its result is refused.
+    /// </summary>
+    internal TimeSpan Deadline { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>Test hook: runs after a response is built and before grant state is read again.</summary>
     internal Action? BeforeResponse { get; set; }
@@ -35,7 +41,16 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
         try
         {
             object response = await RouteAsync(context, requestId, deadline.Token);
-            await context.Response.WriteAsJsonAsync(response, response.GetType(), Wire.Json, deadline.Token);
+
+            // Escaping can multiply a 64 KiB text by six; the whole body is measured before anything is sent.
+            byte[] payload = JsonSerializer.SerializeToUtf8Bytes(response, response.GetType(), Wire.Json);
+            if (payload.Length > MaximumResponseBytes)
+            {
+                throw Refusal.Internal();
+            }
+
+            context.Response.ContentType = "application/json; charset=utf-8";
+            await context.Response.Body.WriteAsync(payload, deadline.Token);
         }
         catch (Exception exception) when (!context.Response.HasStarted && !context.RequestAborted.IsCancellationRequested)
         {
@@ -81,16 +96,16 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
                     ? grants.Renew(grantId, body.RenewalSecret) : null) ?? throw Refusal.Unauthorized();
                 return (issued.GrantId, (object)new Wire.TokenResponse(issued.AccessToken, Wire.Timestamp(issued.ExpiresUtc), issued.RenewalSecret));
             }),
-            ("GET", "/v1/authorization") => await AuthorizedAsync(request, requestId, "authorization", access =>
+            ("GET", "/v1/authorization") => await AuthorizedAsync(request, requestId, "authorization", cancellationToken, access =>
                 Task.FromResult<object>(catalog.Scoped.WithView(access.SourceIds, view =>
                     new Wire.AuthorizationResponse(Revision(view), Wire.Timestamp(access.GrantExpiresUtc))))),
-            ("POST", "/v1/knowledge/search") => await AuthorizedAsync(request, requestId, "search", async access =>
+            ("POST", "/v1/knowledge/search") => await AuthorizedAsync(request, requestId, "search", cancellationToken, async access =>
             {
                 Wire.SearchRequest body = await ReadAsync<Wire.SearchRequest>(request, cancellationToken);
                 return catalog.Scoped.WithView(access.SourceIds, view =>
                     new Wire.SearchResponse(Revision(view), KnowledgeQueries.Search(view, body)));
             }),
-            ("POST", "/v1/knowledge/open") => await AuthorizedAsync(request, requestId, "open", async access =>
+            ("POST", "/v1/knowledge/open") => await AuthorizedAsync(request, requestId, "open", cancellationToken, async access =>
             {
                 Wire.OpenRequest body = await ReadAsync<Wire.OpenRequest>(request, cancellationToken);
                 return catalog.Scoped.WithView(access.SourceIds, view =>
@@ -131,7 +146,7 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
     }
 
     private async Task<object> AuthorizedAsync(HttpRequest request, Guid requestId, string capability,
-        Func<GrantedAccess, Task<object>> work)
+        CancellationToken cancellationToken, Func<GrantedAccess, Task<object>> work)
     {
         string? token = request.Headers.Authorization is [{ } value] && value.StartsWith("Bearer ", StringComparison.Ordinal)
             ? value["Bearer ".Length..] : null;
@@ -149,6 +164,7 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
             {
                 object response = await work(access);
                 BeforeResponse?.Invoke();
+                cancellationToken.ThrowIfCancellationRequested();
                 return grants.Standing(access, token!) switch
                 {
                     GrantStanding.Current => response,
@@ -159,6 +175,11 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
             catch (Refusal refusal)
             {
                 outcome = refusal.Code;
+                throw;
+            }
+            catch (Exception)
+            {
+                outcome = "error";
                 throw;
             }
             finally

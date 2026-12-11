@@ -33,7 +33,7 @@ public sealed class ComponentListener : IAsyncDisposable
     public Wire.Discovery Discovery { get; }
 
     public static async Task<ComponentListener> StartAsync(string fixtureRoot, string discoveryPath, int port, TimeProvider clock,
-        CancellationToken cancellationToken, Action? beforeResponse = null)
+        CancellationToken cancellationToken, Action? beforeResponse = null, TimeSpan? deadline = null)
     {
         FixtureRoot root = FixtureRoot.Validate(fixtureRoot);
         ComponentGrantStore grants = root.OpenGrants(clock);
@@ -61,7 +61,7 @@ public sealed class ComponentListener : IAsyncDisposable
                 server.Listen(IPAddress.Loopback, port, listen => listen.UseHttps(serving));
             });
             WebApplication app = builder.Build();
-            ComponentRequests requests = new(grants, catalog, clock) { BeforeResponse = beforeResponse };
+            ComponentRequests requests = new(grants, catalog, clock) { BeforeResponse = beforeResponse, Deadline = deadline ?? TimeSpan.FromSeconds(30) };
             app.Run(requests.HandleAsync);
             await app.StartAsync(cancellationToken);
 

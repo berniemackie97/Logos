@@ -102,10 +102,10 @@ internal sealed class ComponentHarness : IAsyncDisposable
         return (issued.GetProperty("accessToken").GetString()!, issued.GetProperty("renewalSecret").GetString()!);
     }
 
-    internal async Task StartAsync(Action? beforeResponse = null)
+    internal async Task StartAsync(Action? beforeResponse = null, TimeSpan? deadline = null)
     {
         listener = await ComponentListener.StartAsync(Root.Path, Path.Combine(Root.IntegrationDirectory, "logos.json"), 0, Clock,
-            default, beforeResponse);
+            default, beforeResponse, deadline);
         if (pinned is not null)
         {
             Pin(pinned);
