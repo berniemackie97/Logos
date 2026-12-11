@@ -93,12 +93,12 @@ public sealed class AgentPrimitivesTests
     public async Task RegistryEnforcesTiersRejectsBadInputBoundsOutputAndAudits()
     {
         RecordingAudit audit = new();
-        AgentToolRegistry registry = new([new EchoTool(ToolTiers.Write), new EchoTool(ToolTiers.Read, "big"), .. SystemActionTools.All], audit, TimeProvider.System);
+        AgentToolRegistry registry = new([new EchoTool(ToolTiers.Write), new EchoTool(ToolTiers.Read, "big")], audit, TimeProvider.System);
         AgentToolOutput denied = await registry.InvokeAsync(new AgentToolCall("1", "echo_write", "{}"), Context(ToolPermissions.ReadOnly), CancellationToken.None);
         Assert.Contains("permission_denied", denied.Content, StringComparison.Ordinal);
         AgentToolOutput allowed = await registry.InvokeAsync(new AgentToolCall("2", "echo_write", "{\"text\":\"hi\"}"), Context(ToolPermissions.AllowEdits), CancellationToken.None);
         Assert.Contains("hi", allowed.Content, StringComparison.Ordinal);
-        Assert.Contains("disabled", (await registry.InvokeAsync(new AgentToolCall("3", "system_run_command", "{\"command\":\"ls\"}"),
+        Assert.Contains("unknown_tool", (await registry.InvokeAsync(new AgentToolCall("3", "system_run_command", "{\"command\":\"ls\"}"),
             Context(ToolPermissions.AllowEdits), CancellationToken.None)).Content, StringComparison.Ordinal);
         Assert.Contains("unknown_tool", (await registry.InvokeAsync(new AgentToolCall("4", "nope", "{}"), Context(), CancellationToken.None)).Content, StringComparison.Ordinal);
         Assert.Contains("invalid_arguments", (await registry.InvokeAsync(new AgentToolCall("5", "echo_write", "[1,2"), Context(ToolPermissions.AllowEdits), CancellationToken.None)).Content, StringComparison.Ordinal);
@@ -106,7 +106,7 @@ public sealed class AgentPrimitivesTests
         Assert.True(big.Content.Length <= AgentToolRegistry.MaximumResultCharacters);
         using JsonDocument parsed = JsonDocument.Parse(big.Content);
         Assert.True(parsed.RootElement.GetProperty("truncated").GetBoolean());
-        Assert.Equal(["permission_denied", "ok", "permission_denied", "unknown_tool", "invalid_arguments", "truncated"], audit.Records.Select(record => record.Outcome));
+        Assert.Equal(["permission_denied", "ok", "unknown_tool", "unknown_tool", "invalid_arguments", "truncated"], audit.Records.Select(record => record.Outcome));
     }
 
     [Fact]

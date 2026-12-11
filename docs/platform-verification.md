@@ -27,6 +27,8 @@ This CI matrix validates **build and test portability for the current backend**,
 
 ## Obsidian adapter constraints
 
+**Retired (2026-12-11):** the Obsidian desktop adapter was removed from the repository. The constraints below are retained as historical design guidance for any future optional interoperability; no plugin is built or tested now.
+
 - Use the public Obsidian vault and platform APIs as applicable; don't assume Node.js or Electron APIs on mobile.
 - Design change ingestion to tolerate repeated, coalesced, missing, and out-of-order filesystem notifications; reconcile from persistent state.
 - Never require mobile work to execute continuously after an app is backgrounded or terminated.

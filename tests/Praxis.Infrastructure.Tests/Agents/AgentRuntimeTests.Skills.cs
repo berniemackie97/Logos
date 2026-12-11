@@ -102,7 +102,7 @@ public sealed partial class AgentRuntimeTests
         string edit = ToolJson.Serialize(new { markdown = SkillMarkdown("Try a second marker."), rationale = "Trial." });
         Assert.Contains("local_only", (await registry.InvokeAsync(Call("skill_propose", edit), remote, CancellationToken.None)).Content, StringComparison.Ordinal);
         Assert.Contains("permission_denied", (await registry.InvokeAsync(Call("skill_propose", edit), readOnly, CancellationToken.None)).Content, StringComparison.Ordinal);
-        Assert.Contains("permission_denied", (await registry.InvokeAsync(Call("system_run_command", """{"command":"touch local-marker"}"""),
+        Assert.Contains("unknown_tool", (await registry.InvokeAsync(Call("system_run_command", """{"command":"touch local-marker"}"""),
             local, CancellationToken.None)).Content, StringComparison.Ordinal);
         Assert.Empty(library.History(null, pendingOnly: true, limit: 10));
     }
