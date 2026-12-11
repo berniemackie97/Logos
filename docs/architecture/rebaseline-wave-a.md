@@ -6,6 +6,17 @@
 
 **Environment:** macOS (darwin), .NET SDK `10.0.403` (the exact SDK in `global.json`), Release configuration.
 
+## Gate status
+
+| Gate | Status |
+| --- | --- |
+| Synthetic coordinated recovery, portable archive round-trip and baseline tests | **Complete in this rehearsal** |
+| Owner-data preservation (actual catalog, originals, identity registry, archives) | **Outstanding** — requires the owner's configured paths, an approved destination and owner participation |
+| Opaque sync-store backup (outside the coordinated `RecoverySet`) | **Outstanding** |
+| Conversation, memory and skill export compatibility before retirement | **Outstanding** — no export contract is implemented or demonstrated |
+
+This document is evidence for the first row only. It does not satisfy the owner-data, sync-store or export gates.
+
 ## Commands and results
 
 | Step | Command | Result |

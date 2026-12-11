@@ -1,6 +1,6 @@
 # ADR 0059: Logos is the knowledge, memory and learning subsystem of Praxis Core
 
-**Status:** Accepted by the owner (December 11, 2026). Implementation is gated on review of the rebaseline PR and on the Wave A preservation gates. No code, data or deployment change is authorized by this record alone. The detailed evidence and plans are in the [rebaseline audit](../architecture/rebaseline.md).
+**Status:** Accepted by the owner (December 11, 2026). Implementation is gated on review of the rebaseline PR and on the Wave A preservation gates. No code, data or deployment change is authorized by this record alone. Responsibility boundaries are accepted; concrete shared-infrastructure designs (transport, identity, provider management, execution) are **not** decided here and remain under investigation in Praxis #3 and Techne #2. The detailed evidence and plans are in the [rebaseline audit](../architecture/rebaseline.md).
 
 ## Context
 
@@ -21,15 +21,17 @@ The existing repository contains substantial, verified knowledge infrastructure 
 9. **Learning is reviewable and reversible.** No automatic model-weight training and no silent conversion of observations into canonical facts. Skills and memory revisions require provenance, owner review and rollback.
 10. **Selectively adopt Hermes design patterns, not its architecture.** Adopt frozen memory snapshots, staged and pinned approvals, content-addressed skill ledger/rollback, no-LLM bounded session recall and default-off curation. Explicitly reject its fail-open approval fallback (`tools/memory_tool.py:87-90`). Preserve MIT attribution.
 11. **Preserve before reducing.** No live data migration, table drop, source deletion or repository history rewrite before a verified coordinated backup and a demonstrated fresh-root restore. Retired data remains exported and inert until a later owner-approved cleanup.
-12. **Synchronization is split.** Praxis owns device identity, authentication, connection management and synchronization transport. Logos owns the knowledge-specific synchronization contract: stable identities, revisions, tombstones, conflict semantics, cursors, receipts and data integrity. The shared transport is not implemented prematurely, and existing security enforcement is not removed.
+12. **Synchronization is split.** Praxis owns device identity, authentication, connection management and synchronization transport. Logos owns the knowledge-specific synchronization contract: stable identities, revisions, tombstones, conflict semantics, cursors, receipts and data integrity. This is a responsibility boundary, not a decision on the transport or identity implementation. The shared transport is not implemented prematurely, and existing security enforcement is not removed.
 13. **Finance is a bounded knowledge domain, not a product.** Retain useful financial ingestion, structured records, provenance and query. Retire independent finance experiences and unrelated financial workflow orchestration.
 14. **Agora consumes Logos knowledge.** Agora owns operational execution, organization, employees, assignments and execution evidence. Its wiki, memory connectors and skills catalog must not become competing canonical stores; coordinate migration boundaries with Agora and the root Praxis repository.
 15. **Techne conversations may feed Logos under governance.** Techne owns interactive conversations and their lifecycle. Logos supports authorized, scoped ingestion of conversation-derived preferences, decisions, observations, experiences and learned knowledge, with provenance, deduplication, retention, correction, deletion, relevance and consolidation. It does not indiscriminately ingest conversations, secrets or sensitive tool output.
+16. **Subtraction precedes expansion.** Architectural subtraction and separation of retained knowledge responsibilities from the obsolete assistant platform come before substantial memory, learning, skills or Dream expansion. Where removal depends on replacement functionality not yet accepted in Techne or Praxis, the existing implementation is preserved and quarantined rather than deleted, and no new architecture is introduced merely to relocate complexity.
 
 ## Consequences
 
-- The knowledge foundation remains and is strengthened; the assistant platform is extracted or retired in reviewable slices.
+- The knowledge foundation remains and is strengthened; the assistant platform is extracted or retired in reviewable slices, with subtraction and separation before consolidation.
 - Techne and Agora gain clear consumers; Logos stops duplicating their runtime, UI, provider and workforce responsibilities.
+- Shared identity, provider management, synchronization transport and execution infrastructure are coordinated through Praxis; this record does not select their designs.
 - The Logos test suite shrinks with removed code but the retained knowledge, security, migration and recovery coverage remains a release gate.
 - Cross-repository work increases in the short term (Techne UI, shared providers, Agora wiki/skills reconciliation), but authority becomes unambiguous.
 - Open issues, roadmap files and project fields must be reconciled with owner approval; no issue is auto-closed.

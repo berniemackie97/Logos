@@ -285,6 +285,17 @@ No new third-party dependencies are required for the rebaseline. Removal candida
 
 **Principle:** no live owner data is migrated or dropped under this issue. Preserve first, verify, export, then change.
 
+**Gate status (do not conflate these):**
+
+| Gate | Scope | Status |
+| --- | --- | --- |
+| Synthetic coordinated rehearsal | Catalog, originals and identity registry in a disposable root | **Complete**; see [Wave A evidence](rebaseline-wave-a.md) |
+| Owner-data preservation | The owner's actual catalog, originals, identity registry and archives | **Outstanding.** Requires the owner's configured paths, an approved destination and owner participation |
+| Opaque sync-store preservation | The separate SQLite sync store, which is **not** part of `RecoverySet` (ADR 0042) | **Outstanding.** Requires a separate verified backup |
+| Conversation/memory/skill export compatibility | Produce, verify and re-read an export in a disposable reader before the originating implementation is retired | **Outstanding.** No export contract is implemented or demonstrated yet |
+
+The synthetic rehearsal proves the recovery mechanism, not the preservation of owner data. Retirement of any originating implementation is blocked until its own export gate passes.
+
 ### 6.1 Before any change
 
 1. Identify the actual live data roots: catalog directory, identity registry, client trust store, sync store, portable archives, Keychain secrets and backups. Do not infer them from documentation; record the owner's configured paths.
@@ -316,6 +327,8 @@ No new third-party dependencies are required for the rebaseline. Removal candida
 | Models/providers/backends | Redacted configuration JSON (no secrets) | Owner review |
 | Agent experiences/learning receipts | JSONL with run/message ranges and source dependencies | Referential integrity against exported conversations |
 | Finance/project/media records | Retained in the catalog; no export required unless the domain moves | Catalog snapshot |
+
+**Retirement gate:** an export is not preservation until it has been produced, verified by digest and row counts, and re-read into a disposable reader. No chat runtime, memory store or skill store may be retired before its export compatibility is demonstrated. The owner-data and sync-store gates above are separate from this export gate.
 
 Git history is preserved for every removed source file. No history rewrite, no repository replacement.
 
@@ -438,7 +451,7 @@ Stable contracts for retrieval, memory operations, skill discovery, ingestion, e
 
 - One `Praxis.Worker` modular monolith remains the default (ADR 0039). It hosts bounded maintenance services.
 - `Praxis.Api` remains a liveness surface unless Praxis consolidates health into the worker.
-- `Praxis.SyncHost` leaves: Praxis owns transport, device identity, authentication and connection management; Logos keeps the knowledge synchronization semantics and integrity contract.
+- The responsibility boundary is that Praxis owns transport, device identity, authentication and connection management while Logos owns knowledge synchronization semantics. **Concrete transport, identity and provider designs are under investigation in Praxis #3 and Techne #2; this document does not decide them.** `Praxis.SyncHost` is not removed until a shared implementation is accepted, and existing security enforcement stays.
 - No per-capability service, message bus, second database or graph database.
 - The macOS app is transitional and will be retired. Logos is ultimately headless; Techne is the platform's user-facing experience.
 
@@ -451,6 +464,8 @@ General chat, agent orchestration, subagent delegation, model/provider managemen
 ## 10. Praxis integration contracts
 
 These are proposed contracts, not implemented interfaces. They follow the existing tool vocabulary in ADR 0043 and the owner-local security model in ADR 0021.
+
+**Coordination status:** the contract shapes below are proposals for coordination, not final architectural decisions. Praxis #3 is investigating shared identity, provider management, synchronization transport and execution infrastructure; Techne #2 is investigating the interaction layer. Logos coordinates with both, does not modify those repositories independently while their architecture work is active, and does not implement shared infrastructure from this document. Where a contract depends on those investigations, it is marked provisional.
 
 ### 10.1 Common rules
 
@@ -502,7 +517,7 @@ A versioned envelope: `source.captured|updated|revoked`, `knowledge.proposed|acc
 - First-party Techne: inherited private pipe / OS IPC, the existing desktop protocol shape split by namespace.
 - Agents: MCP server, read-only first, source-scoped, independently authorized per agent; write tools require separate grants and approval.
 - External integrations: loopback-only HTTP with Praxis-issued credentials, strict Host/Origin checks, no browser origin access (ADR 0021).
-- Synchronization: Praxis supplies device identity, authentication, connection management and transport. Logos supplies the record contract (stable IDs, revisions, tombstones, conflict semantics, exclusive cursors, idempotency receipts) and validates integrity independently of the transport.
+- Synchronization: **provisional pending Praxis #3.** Praxis is expected to supply device identity, authentication, connection management and transport. Logos supplies the record contract (stable IDs, revisions, tombstones, conflict semantics, exclusive cursors, idempotency receipts) and validates integrity independently of the transport. This document does not select a transport or identity mechanism.
 - No consumer gets the SQLite path, the original-store path or the worker's internal objects.
 
 ### 10.8 Lifecycle
@@ -556,49 +571,55 @@ This table covers every open area label; the remaining issues are children whose
 
 Each slice is independently reviewable and leaves the build green. No slice starts until its data-safety predecessor is complete.
 
+**Ordering rule (owner review, 2026-12-11):** architectural subtraction and separation come before substantial feature expansion. Waves B and C are therefore ordered as *subtraction first, consolidation second*. Where removal depends on replacement functionality that Techne or Praxis has not accepted yet, the existing implementation is preserved and quarantined rather than deleted, and no new architecture is introduced merely to relocate its complexity.
+
 ### Wave A — safety and fences
 
 | Slice | Scope | Acceptance |
 | --- | --- | --- |
 | A0 | This rebaseline document + ADR 0059 | Source-backed inventory; owner review; no code change |
-| A1 | Preservation and export-compatibility rehearsal | Verified `RecoverySet` backup and fresh-root restore; existing portable archive/vault round-trip; baseline build/tests; migration replay guard; evidence recorded; no schema change |
+| A1 | Preservation and export-compatibility rehearsal | Synthetic coordinated recovery, portable archive round-trip, focused migration tests and baseline suite **complete** ([evidence](rebaseline-wave-a.md)); **owner-data preservation gate, sync-store backup and conversation/memory/skill export compatibility remain outstanding** before any originating implementation is retired; no schema change |
 | A2 | Architecture quarantine fences | Architecture tests mark legacy agent/chat/model/UI namespaces as quarantined; knowledge projects cannot depend on them; zero behavior change |
 
-### Wave B — consolidate the knowledge core
+### Wave B — subtraction and separation (before expansion)
+
+Primary objective: make Logos materially smaller and separate retained knowledge responsibilities from the obsolete assistant platform. No substantial memory, learning, skills or Dream expansion starts until B1–B4 are complete.
 
 | Slice | Scope | Acceptance |
 | --- | --- | --- |
-| B1 | Inference boundary and Access contract split | Knowledge processing uses `IChatModel`/`IEmbeddingModel` and one configured endpoint; retained protocol namespaces (`knowledge.*`, `memory.*`, `skill.*`, `learning.*`, `intake.*`, `activity.*`) are separated from deprecated `agent.*`, `model.*` and `capability.*`; no duplicate action names; Ollama behavior preserved |
-| B2 | Unified memory model | Kind/scope/provenance/evidence/status/revision/lifecycle; migrate existing memories, recaps and owner statements; recall/remember/correct/forget/list/export; fail-closed approvals; isolation and revocation tests |
-| B3 | Skills and learning consolidation | Skill revision ledger with rollback; learning consumes evidence receipts rather than chat runs; curator default-off; approval and source-dependency tests |
-| B4 | Dream refactor | Bounded maintenance operation with explicit tools, budget, deadline, owner review and restart recovery; no chat-runtime dependency |
+| B1 | Inference boundary and Access namespace separation | Knowledge processing keeps working through `IChatModel`/`IEmbeddingModel` and one configured endpoint; retained namespaces (`knowledge.*`, `memory.*`, `skill.*`, `learning.*`, `intake.*`, `activity.*`) are separated from deprecated `agent.*`, `model.*` and `capability.*`; no duplicate action names; Ollama behavior preserved; no shared provider design implemented |
+| B2 | Removal of safely isolated obsolete surface | Capabilities/package installation, program discovery, system actions, delegation, MCP relay client and committed publish artifacts removed; no retained knowledge consumer depends on them; architecture tests enforce the reduced dependency set |
+| B3 | Assistant-platform quarantine | Chat runtime, model/provider management and native chat/model UI are frozen behind a deprecated boundary with no new dependencies or features; they remain functional only until Techne/Praxis replacements are accepted, then retire without a port |
+| B4 | Independent legacy retirement and finance narrowing | Obsidian adapter and curator/training surfaces retired with history preserved; independent finance product experiences and unrelated workflow orchestration retired while bounded financial ingestion, structured records, provenance and query remain |
 
-### Wave C — extract competing platform
+### Wave C — consolidate retained responsibilities (after subtraction)
 
-| Slice | Scope | Acceptance |
-| --- | --- | --- |
-| C1 | Chat/agent runtime handoff to Techne | Techne owns interactive conversations and runs chat on the same models; Logos stops registering chat actions; exported history verified; authorized conversation ingestion and memory submission contracts work |
-| C2 | Model/provider management to Praxis shared | No discovery/config/profile/tier management in Logos; embeddings configurable by one endpoint |
-| C3 | Tool-surface reduction and scoped MCP server | Capabilities, system actions, delegation, CLI relays and MCP relay client removed; no package installation or system execution in Logos; read-only source-scoped MCP server with per-agent grants, revocation and injection tests |
-| C4 | Knowledge synchronization split | Praxis transport/identity/device management integrated only when the shared implementation exists; Logos record semantics, conflict handling, integrity and restore evidence preserved; no premature transport implementation |
-
-### Wave D — retire the workbench and legacy surface
+These consolidate capabilities Logos keeps; they are not new platform features and must reuse the existing store and contracts.
 
 | Slice | Scope | Acceptance |
 | --- | --- | --- |
-| D1 | Native workbench retirement | Headless target; Techne covers retained workflows; no UI port or replacement frontend; diagnostics only if still needed; no owner workflow or data lost |
-| D2 | Legacy surface retirement: Obsidian adapter, curator/training, committed artifacts, macOS scripts | No dangling references; dependency locks and inventory updated; docs superseded, not erased; history preserved |
-| D3 | Catalog hygiene and migration safeguards | Retired chat/model tables read-only behind compatibility views; old snapshots still restore; no physical drop |
+| C1 | Unified memory model and governed conversation ingestion | Kind/scope/provenance/evidence/status/revision/lifecycle; migrate existing memories, recaps and owner statements; recall/remember/correct/forget/list/export; authorized Techne conversation ingestion with scoped capture, dedup, retention, correction, deletion and consolidation; fail-closed approvals; isolation and revocation tests |
+| C2 | Skills and learning consolidation | Skill revision ledger with rollback; learning consumes evidence receipts rather than chat runs; curator default-off; approval and source-dependency tests |
+| C3 | Dream bounded maintenance | Explicit tools, budget, deadline, owner review and restart recovery; no chat-runtime dependency |
+| C4 | Knowledge synchronization semantics | Logos record contract (IDs, revisions, tombstones, conflicts, cursors, receipts, integrity) preserved and tested; **no shared transport or identity implementation** while Praxis #3 investigates; existing security enforcement retained |
 
-### Wave E — strengthen the foundation
+### Wave D — retirement and hygiene
+
+| Slice | Scope | Acceptance |
+| --- | --- | --- |
+| D1 | Native workbench retirement | Only after Techne covers retained workflows or the owner accepts a diagnostics-only surface; no UI port or replacement frontend; no owner workflow or data lost |
+| D2 | Catalog hygiene and documentation supersession | Retired chat/model tables read-only behind compatibility views; old snapshots still restore; no physical drop; ADRs superseded, not erased |
+
+### Wave E — strengthen the retained foundation
 
 | Slice | Scope | Acceptance |
 | --- | --- | --- |
 | E1 | Retrieval and knowledge-quality evaluation | Hybrid vs lexical measured on owner gold sets; no unmeasured ANN or reranker added |
 | E2 | Intake Golden integration (#552) | Structured-first path; redundant generic model calls eliminated with evidence; provenance and cross-format tests |
 | E3 | Reconsolidation and vocabulary governance (#463/#510) | Reviewable revisions; no model-invented vocabulary; performance within owner-Mac budget |
-| E4 | Hermes-pattern memory/skill governance | Frozen snapshots, staged and pinned approvals, content-addressed rollback, bounded session recall, default-off curation; no fail-open path |
-| E5 | Roadmap and documentation reconciliation | Issues/project fields reconciled with owner approval; ADRs superseded; final release verification |
+| E4 | Scoped MCP access contracts | Interface coordinated with Praxis and Techne; read-only source-scoped access, per-agent grants, revocation and injection tests; no shared execution infrastructure implemented |
+| E5 | Hermes-pattern governance adoption | Frozen snapshots, staged and pinned approvals, content-addressed rollback, bounded recall, default-off curation; no fail-open path; only after the B1–B4 boundaries exist |
+| E6 | Roadmap and documentation reconciliation | Issues/project fields reconciled with owner approval; ADRs superseded; final release verification |
 
 ### Definition of done for the rebaseline
 
@@ -606,6 +627,7 @@ Each slice is independently reviewable and leaves the build green. No slice star
 - One canonical knowledge store and one memory model remain; every read/write goes through the Access contracts.
 - Techne provides the user experience; Agora provides workforce state; Logos provides knowledge, memory and learning.
 - Logos has no replacement frontend; the native workbench is retired after Techne covers the retained workflows.
+- Architectural subtraction and separation are complete before memory, learning, skills or Dream expansion begins.
 - Every existing persistent store has a verified backup and restore path, and no owner data was dropped.
 - The retained knowledge gates (import, provenance, retrieval, scoped MCP, shared citations, revocation/recovery/reindex) still pass.
 - Architecture, migration, security and owner-Mac acceptance evidence is attached to each slice.
@@ -633,10 +655,10 @@ Each slice is independently reviewable and leaves the build green. No slice star
 | # | Decision | Outcome | Slices |
 | --- | --- | --- | --- |
 | 1 | Native UI | Remove entirely. Logos is ultimately headless; Techne is the platform UX. Keep diagnostics/management only during transition. Do not port the UI or build a replacement frontend. | D1 |
-| 2 | Multi-device synchronization | Praxis owns device identity, authentication, connection management and transport. Logos owns knowledge-specific synchronization semantics, stable identities, revisions, conflict semantics and data integrity. Do not prematurely implement shared transport or remove necessary security enforcement. | C4 |
+| 2 | Multi-device synchronization | Praxis owns device identity, authentication, connection management and transport. Logos owns knowledge-specific synchronization semantics, stable identities, revisions, conflict semantics and data integrity. Do not prematurely implement shared transport or remove necessary security enforcement. **This is a responsibility boundary; concrete transport, identity and provider designs remain under investigation in Praxis #3.** | C4 |
 | 3 | Finance | Retain useful financial ingestion, structured records, provenance and bounded query. Retire independent finance product experiences and unrelated workflow orchestration. Avoid domain-specific complexity that does not benefit the knowledge foundation. | Inventory #17, §5.3 |
 | 4 | Agora wiki, memory connectors, skills catalog | Logos is the canonical knowledge, persistent memory and reusable skill knowledge authority. Agora owns operational execution, organization, employees, assignments and execution evidence; it consumes and contributes through authorized Logos contracts. Coordinate the migration boundary with Agora and the root Praxis repository. | §4, §11 |
-| 5 | Techne conversation ingestion | Yes. Techne owns interactive conversations and their lifecycle. Logos supports authorized ingestion of conversation-derived information, preferences, project decisions, observations, experiences and learned knowledge with scoped capture, provenance, deduplication, retention, correction, deletion, extraction, relevance and governed consolidation. Not every conversation, secret or sensitive tool output is ingested. Techne retrieves authorized memory and knowledge for later interactions. | B2, B3, §10 |
+| 5 | Techne conversation ingestion | Yes. Techne owns interactive conversations and their lifecycle. Logos supports authorized ingestion of conversation-derived information, preferences, project decisions, observations, experiences and learned knowledge with scoped capture, provenance, deduplication, retention, correction, deletion, extraction, relevance and governed consolidation. Not every conversation, secret or sensitive tool output is ingested. Techne retrieves authorized memory and knowledge for later interactions. | C1, C2, §10 |
 
 **Planning defaults (not owner decisions; confirm in their slice):**
 
@@ -644,7 +666,7 @@ Each slice is independently reviewable and leaves the build green. No slice star
 - Media evidence indexing stays in Logos; playback UI leaves with the native app.
 - The identity/security registry follows the shared Praxis identity decision.
 
-Remaining coordination is non-blocking for Waves A and B: the exact Agora migration boundary and the shared synchronization transport implementation, both handled through Praxis.
+Remaining coordination is non-blocking for Waves A and B: the exact Agora migration boundary and the shared synchronization transport implementation, both handled through Praxis. Shared identity, provider management, synchronization transport and execution infrastructure are not implemented in Logos while Praxis #3 investigates them; Access contract shapes are coordinated with the Praxis and Techne workstreams.
 
 ---
 
