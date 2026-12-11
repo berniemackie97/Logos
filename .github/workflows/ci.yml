@@ -16,28 +16,26 @@ concurrency:
 jobs:
   verify:
     name: Verify ${{ matrix.os }}
-    runs-on: [self-hosted, "${{ matrix.runner }}"]
-    timeout-minutes: 25
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
         include:
+          # Standard GitHub-hosted runners only: free for this public repository.
           - os: Linux
-            runner: praxis-linux
+            runner: ubuntu-24.04
+            timeout: 30
           - os: macOS
-            runner: praxis-macos
+            runner: macos-26
+            timeout: 45
           - os: Windows
-            runner: praxis-windows
+            runner: windows-2025
+            timeout: 30
     steps:
-      - name: Refuse external fork code on owner-operated runners
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
-        run: exit 1
-      - name: Verify worker operating system
-        env:
-          EXPECTED_OS: ${{ matrix.os }}
-          ACTUAL_OS: ${{ runner.os }}
-        run: node -e "if (process.env.EXPECTED_OS !== process.env.ACTUAL_OS) process.exit(1)"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
@@ -45,6 +43,9 @@ jobs:
       - run: dotnet restore Praxis.slnx --locked-mode
       - run: dotnet build Praxis.slnx -c Release --no-restore
       - run: dotnet test Praxis.slnx -c Release --no-build --no-restore
+      - name: Ensure the Metal compiler is installed
+        if: matrix.os == 'macOS'
+        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
       - name: Build the native macOS workbench
         if: matrix.os == 'macOS'
         run: bash scripts/macos/build-desktop.sh
