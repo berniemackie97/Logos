@@ -60,4 +60,38 @@ public sealed class DirectoryIdentityTests : IDisposable
         Assert.Null(DirectoryIdentity.TryRead(missing));
         Assert.Throws<DirectoryNotFoundException>(() => DirectoryIdentity.Read(missing));
     }
+
+    [Fact]
+    public void ALinkHasItsOwnIdentityNotItsTargets()
+    {
+        string target = Directory.CreateDirectory(Path.Combine(workspace, "target")).FullName;
+        string link = Path.Combine(workspace, "link");
+        try
+        {
+            Directory.CreateSymbolicLink(link, target);
+        }
+        catch (Exception exception) when (OperatingSystem.IsWindows() && exception is IOException or UnauthorizedAccessException)
+        {
+            // Creating links needs a privilege on Windows that an ordinary developer account may lack.
+            return;
+        }
+
+        Assert.NotEqual(DirectoryIdentity.Read(target), DirectoryIdentity.Read(link));
+    }
+
+    [Fact]
+    public void AFileSystemWithoutABirthTimeYieldsNoIdentityAtAll()
+    {
+        byte[] withoutBirthTime = new byte[512];
+        withoutBirthTime[0] = 0xff;
+        byte[] withBirthTime = new byte[512];
+        BitConverter.GetBytes(0x8ffu).CopyTo(withBirthTime, 0);
+        BitConverter.GetBytes(4729956ul).CopyTo(withBirthTime, 32);
+        BitConverter.GetBytes(1_700_000_000L).CopyTo(withBirthTime, 80);
+
+        Assert.Throws<IOException>(() => DirectoryIdentity.FromStatx(withoutBirthTime));
+        Assert.Contains("4729956", DirectoryIdentity.FromStatx(withBirthTime), StringComparison.Ordinal);
+        Assert.EndsWith("1700000000.0", DirectoryIdentity.FromStatx(withBirthTime), StringComparison.Ordinal);
+    }
 }
+

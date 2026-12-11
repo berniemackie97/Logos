@@ -12,6 +12,7 @@ namespace Praxis.Infrastructure.Intake;
 /// </summary>
 public sealed class WatchedFolderIntake
 {
+    private const string UnverifiableProblem = "This folder's file system cannot prove it was not replaced, so it cannot be approved for intake.";
     private const string OfflineProblem = "The approved Inbox is unavailable. Reconnect it; captured originals remain preserved.";
     private static readonly TimeSpan MinimumScanSpacing = TimeSpan.FromMilliseconds(250);
     private static readonly TimeSpan WatcherRetryInterval = TimeSpan.FromSeconds(30);
@@ -32,10 +33,12 @@ public sealed class WatchedFolderIntake
     private bool rootWasOffline;
     private int requiresApproval;
     private string? approvedIdentity;
+    private readonly Func<string, string?> readIdentity;
     private DateTimeOffset retryWatcherAfter;
 
-    public WatchedFolderIntake(ISourceRepository sources, IOriginalStore originals, string catalogDirectory, string intakeDirectory, TimeSpan? quietPeriod = null, TimeSpan? rescanInterval = null, Action<string>? status = null, Action? onCaptured = null, SemaphoreSlim? sharedScanLock = null, TimeProvider? clock = null, Action<string>? onStateTransition = null, bool requireInitialApproval = false)
+    public WatchedFolderIntake(ISourceRepository sources, IOriginalStore originals, string catalogDirectory, string intakeDirectory, TimeSpan? quietPeriod = null, TimeSpan? rescanInterval = null, Action<string>? status = null, Action? onCaptured = null, SemaphoreSlim? sharedScanLock = null, TimeProvider? clock = null, Action<string>? onStateTransition = null, bool requireInitialApproval = false, Func<string, string?>? identityReader = null)
     {
+        readIdentity = identityReader ?? DirectoryIdentity.TryRead;
         ArgumentNullException.ThrowIfNull(sources);
         ArgumentNullException.ThrowIfNull(originals);
         ArgumentException.ThrowIfNullOrWhiteSpace(catalogDirectory);
@@ -68,7 +71,13 @@ public sealed class WatchedFolderIntake
         }
         else
         {
-            approvedIdentity = DirectoryIdentity.TryRead(root);
+            approvedIdentity = readIdentity(root);
+            if (approvedIdentity is null && Directory.Exists(root))
+            {
+                // The folder exists but its identity cannot be established, so it can never be verified.
+                requiresApproval = 1;
+                this.status.SetState("reapproval_required", UnverifiableProblem);
+            }
         }
         this.sharedScanLock = sharedScanLock;
         report = status ?? (_ => { });
@@ -86,7 +95,7 @@ public sealed class WatchedFolderIntake
     public bool IsApprovedAndAvailable =>
         Volatile.Read(ref requiresApproval) == 0 && Directory.Exists(root) &&
         (File.GetAttributes(root) & FileAttributes.ReparsePoint) == 0 &&
-        Volatile.Read(ref approvedIdentity) is { } approved && approved == DirectoryIdentity.TryRead(root);
+        Volatile.Read(ref approvedIdentity) is { } approved && approved == readIdentity(root);
 
     public IntakeStatus ApproveRoot(string selectedPath)
     {
@@ -98,7 +107,9 @@ public sealed class WatchedFolderIntake
             throw new ArgumentException("Reapproval requires selecting the same existing, non-linked folder.", nameof(selectedPath));
         }
 
-        Volatile.Write(ref approvedIdentity, DirectoryIdentity.TryRead(root));
+        // Approval records what the folder is; if that cannot be established there is nothing to approve.
+        string identity = readIdentity(root) ?? throw new InvalidOperationException(UnverifiableProblem);
+        Volatile.Write(ref approvedIdentity, identity);
         Interlocked.Exchange(ref requiresApproval, 0);
         renames.Clear();
         reconciler.InvalidateAll();
@@ -274,7 +285,7 @@ public sealed class WatchedFolderIntake
         }
 
         string? approved = Volatile.Read(ref approvedIdentity);
-        if (approved is not null && approved != DirectoryIdentity.TryRead(root))
+        if (approved is null || approved != readIdentity(root))
         {
             Interlocked.Exchange(ref requiresApproval, 1);
         }
