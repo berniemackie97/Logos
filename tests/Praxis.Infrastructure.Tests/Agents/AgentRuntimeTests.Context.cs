@@ -5,6 +5,7 @@ using Praxis.Application.Agents.Runtime;
 using Praxis.Domain.Agents;
 using Praxis.Infrastructure.Composition;
 using Praxis.Infrastructure.Persistence;
+using Praxis.Infrastructure.Tests.Support;
 using Xunit;
 
 namespace Praxis.Infrastructure.Tests.Agents;
@@ -85,7 +86,7 @@ public sealed partial class AgentRuntimeTests
     public async Task CliHistoryIsBoundedByCompleteTurnsAndReportsOmissions(bool withSummary)
     {
         using SqliteCatalog catalog = SqliteCatalog.Open(root, clock);
-        AgentBackendProfile cli = new("codex", AgentBackendKinds.Codex, null, "gpt-6", null, "/usr/bin/true", true);
+        AgentBackendProfile cli = new("codex", AgentBackendKinds.Codex, null, "gpt-6", null, TestPaths.Executable, true);
         catalog.Agents.SaveBackend(cli);
         AgentConversation conversation = catalog.Agents.Create(cli.BackendId, "long chat");
         if (withSummary)
@@ -124,7 +125,7 @@ public sealed partial class AgentRuntimeTests
     public async Task CliContextRetainsToolCallTurnAsOneUnitAndDoesNotTrimShortHistory()
     {
         using SqliteCatalog catalog = SqliteCatalog.Open(root, clock);
-        AgentBackendProfile cli = new("claude-code", AgentBackendKinds.ClaudeCode, null, "sonnet", null, "/usr/bin/true", true);
+        AgentBackendProfile cli = new("claude-code", AgentBackendKinds.ClaudeCode, null, "sonnet", null, TestPaths.Executable, true);
         catalog.Agents.SaveBackend(cli);
         AgentConversation conversation = catalog.Agents.Create(cli.BackendId, "tool chat");
         AgentToolCall call = new("call1", "knowledge_search", """{"query":"lease"}""");

@@ -210,7 +210,7 @@ public sealed partial class AgentRuntimeTests : IDisposable
             Assert.Contains("lease.md", result, StringComparison.Ordinal);
             return new AgentTurn("Your lease is in lease.md [1].", [], 5, 5);
         });
-        AgentBackendProfile cli = new("claude-code", AgentBackendKinds.ClaudeCode, null, "sonnet", null, "/usr/bin/true", true);
+        AgentBackendProfile cli = new("claude-code", AgentBackendKinds.ClaudeCode, null, "sonnet", null, TestPaths.Executable, true);
         catalog.Agents.SaveBackend(cli);
         // A CLI agent is a remote backend: the owner must grant what it may see in chat.
         new Application.Policy.PolicyService(catalog.Policy).Request(new PolicyChange(AddRule: new DisclosureRule(Guid.NewGuid(), DataCategories.Unclassified,
@@ -268,7 +268,7 @@ public sealed partial class AgentRuntimeTests : IDisposable
     {
         using SqliteCatalog catalog = await SeededAsync();
         AgentBackendProfile profile = session
-            ? new AgentBackendProfile("codex", AgentBackendKinds.Codex, null, "original", null, "/usr/bin/true", true, "low")
+            ? new AgentBackendProfile("codex", AgentBackendKinds.Codex, null, "original", null, TestPaths.Executable, true, "low")
             : Local();
         catalog.Agents.SaveBackend(profile);
         string model = session ? "gpt-6" : "qwen:other";

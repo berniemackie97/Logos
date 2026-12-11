@@ -1,14 +1,11 @@
-using System.Text.Json;
 using Praxis.Application.Agents;
-using Praxis.Application.Agents.Capabilities;
 using Praxis.Application.Agents.Runtime;
-using Praxis.Application.Agents.Tools;
 using Praxis.Application.Policy;
 using Praxis.Domain.Agents;
 using Praxis.Domain.Policy;
-using Praxis.Infrastructure.Agents.Capabilities;
 using Praxis.Infrastructure.Composition;
 using Praxis.Infrastructure.Persistence;
+using Praxis.Infrastructure.Tests.Support;
 using Xunit;
 
 namespace Praxis.Infrastructure.Tests.Agents;
@@ -21,7 +18,7 @@ public sealed partial class AgentRuntimeTests
     public async Task CliAutomaticallyReceivesOnlyCurrentGrantedExcerptsAndRecordsItsSelection(string kind, bool useTools)
     {
         using SqliteCatalog catalog = await SeededAsync();
-        AgentBackendProfile profile = new(kind, kind, null, "default", null, "/usr/bin/true", true);
+        AgentBackendProfile profile = new(kind, kind, null, "default", null, TestPaths.Executable, true);
         catalog.Agents.SaveBackend(profile);
         AgentConversation chat = catalog.Agents.Create(profile.BackendId, "brain context");
         Guid source = Assert.Single(catalog.Search.Query("lease", 10)).SourceId;
@@ -74,7 +71,7 @@ public sealed partial class AgentRuntimeTests
     public async Task SourceIndependentChatDoesNotDiscloseIncidentalBrainMatches(string prompt, bool useTools)
     {
         using SqliteCatalog catalog = await SeededAsync();
-        AgentBackendProfile profile = new("codex", AgentBackendKinds.Codex, null, "default", null, "/usr/bin/true", true);
+        AgentBackendProfile profile = new("codex", AgentBackendKinds.Codex, null, "default", null, TestPaths.Executable, true);
         catalog.Agents.SaveBackend(profile);
         AgentConversation chat = catalog.Agents.Create(profile.BackendId, "direct reply");
         Guid lease = Assert.Single(catalog.Search.Query("lease", 10)).SourceId;
@@ -146,7 +143,7 @@ public sealed partial class AgentRuntimeTests
         Assert.True(await Praxis.Infrastructure.Tests.Support.ProcessingDriver.Text(catalog).ProcessNextAsync());
         Assert.NotEmpty(catalog.Search.Query("Conquer Online", 10));
 
-        AgentBackendProfile cloud = new("codex", AgentBackendKinds.Codex, null, "default", null, "/usr/bin/true", true);
+        AgentBackendProfile cloud = new("codex", AgentBackendKinds.Codex, null, "default", null, TestPaths.Executable, true);
         catalog.Agents.SaveBackend(cloud);
         catalog.Policy.SaveCategory(new SourceCategory(sourceId, DataCategories.Documents, SourceCategory.OwnerOrigin, false));
         PolicyService policy = new(catalog.Policy);
@@ -180,7 +177,7 @@ public sealed partial class AgentRuntimeTests
     {
         using SqliteCatalog catalog = await SeededAsync();
         Guid source = Assert.Single(catalog.Search.Query("lease", 10)).SourceId;
-        AgentBackendProfile remote = new("codex", AgentBackendKinds.Codex, null, "default", null, "/usr/bin/true", true);
+        AgentBackendProfile remote = new("codex", AgentBackendKinds.Codex, null, "default", null, TestPaths.Executable, true);
         catalog.Agents.SaveBackend(remote);
         catalog.Policy.SaveCategory(new SourceCategory(source, DataCategories.Documents, SourceCategory.OwnerOrigin, false));
         PolicyService policy = new(catalog.Policy);
@@ -260,70 +257,5 @@ public sealed partial class AgentRuntimeTests
         int relevantIndex = brief.IndexOf("world-walking-notes.md", StringComparison.Ordinal);
         int titleOnlyIndex = brief.IndexOf("conquer-online.md", StringComparison.Ordinal);
         Assert.True(relevantIndex >= 0 && (titleOnlyIndex < 0 || relevantIndex < titleOnlyIndex));
-    }
-
-    [Fact]
-    public async Task TerminalActionRequiresOwnerDecisionRunsOnceAndOnlyReturnsOutputToLocalChat()
-    {
-        using SqliteCatalog catalog = SqliteCatalog.Open(root, clock);
-        RecordingCapabilityExecutor executor = new();
-        CapabilityService capabilities = new(catalog.Capabilities, executor);
-        Guid chat = Guid.NewGuid();
-        AgentToolContext local = new(chat, "local", true, ToolPermissions.AllowEdits, _ => true, "Run a terminal command.");
-        CapabilityRequestTool request = new(capabilities);
-        JsonElement arguments = ToolArguments.Schema("""{"operation":"terminal","target":"printf marker"}""");
-        await request.InvokeAsync(arguments, local, CancellationToken.None);
-        await request.InvokeAsync(arguments, local, CancellationToken.None);
-        CapabilityRequest queued = Assert.Single(capabilities.List(10));
-        Assert.Equal("pending", queued.Status);
-        Assert.Equal(0, executor.Invocations);
-
-        Assert.Equal("accepted", (await capabilities.ResolveAsync(queued.Id, true, CancellationToken.None))?.Status);
-        Assert.Null(await capabilities.ResolveAsync(queued.Id, true, CancellationToken.None));
-        Assert.Equal(1, executor.Invocations);
-        CapabilityResultTool result = new(capabilities);
-        JsonElement id = ToolArguments.Schema(ToolJson.Serialize(new { queued.Id }));
-        Assert.Contains("mock terminal output", (await result.InvokeAsync(id, local, CancellationToken.None)).Content, StringComparison.Ordinal);
-        Assert.DoesNotContain("mock terminal output", (await result.InvokeAsync(id, local with { BackendIsLocal = false }, CancellationToken.None)).Content,
-            StringComparison.Ordinal);
-        Assert.Contains("unknown_action", (await result.InvokeAsync(id, local with { ConversationId = Guid.NewGuid() }, CancellationToken.None)).Content,
-            StringComparison.Ordinal);
-
-        CapabilityRequest refused = capabilities.Propose(chat, "Open https://example.com", CapabilityService.BrowserOpen, "https://example.com");
-        Assert.Equal("rejected", (await capabilities.ResolveAsync(refused.Id, false, CancellationToken.None))?.Status);
-        Assert.Equal(1, executor.Invocations);
-        Assert.Throws<ArgumentException>(() => capabilities.Propose(chat, "Read my notes", CapabilityService.Terminal, "env"));
-        Assert.Throws<ArgumentException>(() => capabilities.Propose(chat, "Open a site", CapabilityService.BrowserOpen, "file:///etc/passwd"));
-    }
-
-    [Fact]
-    public async Task MacTerminalCannotReadParentSecretsOrStartANetworkRequest()
-    {
-        if (!OperatingSystem.IsMacOS())
-        {
-            return;
-        }
-
-        string marker = Path.Combine(root, "private-marker.txt");
-        await File.WriteAllTextAsync(marker, "outside-workspace-secret");
-        string command = $"printf 'inside' > file; cat file; if cat '{marker}'; then exit 3; fi; if printf bad > '{marker}'; then exit 4; fi; if /usr/bin/nc -z -w 1 127.0.0.1 1; then exit 5; fi; printf 'isolated'";
-        CapabilityRequest request = new(Guid.NewGuid(), Guid.NewGuid(), CapabilityService.Terminal, command, "", "running", null, clock.GetUtcNow());
-        CapabilityExecution result = await new LocalCapabilityExecutor().ExecuteAsync(request, CancellationToken.None);
-        Assert.True(result.Succeeded, result.Detail);
-        Assert.Contains("insideisolated", result.Detail, StringComparison.Ordinal);
-        Assert.DoesNotContain("outside-workspace-secret", result.Detail, StringComparison.Ordinal);
-        Assert.Equal("outside-workspace-secret", await File.ReadAllTextAsync(marker));
-    }
-
-    private sealed class RecordingCapabilityExecutor : ICapabilityExecutor
-    {
-        public int Invocations { get; private set; }
-
-        public Task<CapabilityExecution> ExecuteAsync(CapabilityRequest request, CancellationToken cancellationToken)
-        {
-            Invocations++;
-            Assert.Equal("printf marker", request.Target);
-            return Task.FromResult(new CapabilityExecution(true, "mock terminal output"));
-        }
     }
 }

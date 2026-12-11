@@ -33,7 +33,7 @@ public sealed class ActivityReportTests : IDisposable
         using SqliteCatalog catalog = SqliteCatalog.Open(folder, clock);
         catalog.Verification.SaveProvider(new VerificationProvider(VerificationProvider.Ollama, null, "gemma3", 0, VerificationProvider.Unlimited, true,
             "http://127.0.0.1:11434"));
-        catalog.Verification.SaveProvider(new VerificationProvider(VerificationProvider.ClaudeCode, "/usr/bin/true", "sonnet", 10, 2, true));
+        catalog.Verification.SaveProvider(new VerificationProvider(VerificationProvider.ClaudeCode, TestPaths.Executable, "sonnet", 10, 2, true));
         catalog.Policy.SaveTier(ModelTiers.Local, VerificationProvider.Ollama);
         catalog.Policy.SaveTier(ModelTiers.Strong, VerificationProvider.ClaudeCode);
         ModelActivity activity = new();

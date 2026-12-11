@@ -74,7 +74,8 @@ RequirePrivateFile(serverPath);
 RequirePrivateFile(passwordPath);
 using X509Certificate2 serverCertificate = X509CertificateLoader.LoadPkcs12FromFile(
     serverPath, File.ReadAllText(passwordPath).TrimEnd('\r', '\n'),
-    X509KeyStorageFlags.EphemeralKeySet);
+    // Windows TLS cannot serve with an ephemeral key; elsewhere the key stays in memory.
+    OperatingSystem.IsWindows() ? X509KeyStorageFlags.UserKeySet : X509KeyStorageFlags.EphemeralKeySet);
 using X509Certificate2 deviceRoot = X509CertificateLoader.LoadCertificateFromFile(rootPath);
 
 string addressSetting = Environment.GetEnvironmentVariable("PRAXIS_SYNC_BIND_IP") ?? "127.0.0.1";

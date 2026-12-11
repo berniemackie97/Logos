@@ -63,7 +63,6 @@ public sealed class SqliteCatalog : IDisposable
     public SqliteAgentRunJournal AgentRuns { get; }
     public SqliteProcessingControls ProcessingControls { get; }
     public SqliteSkillRepository Skills { get; }
-    public SqliteCapabilityJournal Capabilities { get; }
     public SqliteAgentRecallJournal AgentRecalls { get; }
     public SqliteUnderstandingRepository Understanding { get; }
 
@@ -109,7 +108,6 @@ public sealed class SqliteCatalog : IDisposable
         AgentRuns = new SqliteAgentRunJournal(database, clock);
         ProcessingControls = new SqliteProcessingControls(database, clock);
         Skills = new SqliteSkillRepository(database, clock);
-        Capabilities = new SqliteCapabilityJournal(database, clock);
         AgentRecalls = new SqliteAgentRecallJournal(database);
         Understanding = new SqliteUnderstandingRepository(database, clock);
         Links = new SqliteLinkRepository(database, clock);

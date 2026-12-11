@@ -333,7 +333,7 @@ public sealed class SqliteCatalogTests : IDisposable
         AgentConversation original = upgraded.Agents.Read(id)!;
         Assert.Equal(("first-model", "high"), (original.Model, original.Effort));
         upgraded.Agents.SaveBackend(new AgentBackendProfile("codex", AgentBackendKinds.Codex, null, "second-model", null,
-            "/usr/bin/true", true, "low"));
+            TestPaths.Executable, true, "low"));
         AgentConversation reopened = upgraded.Agents.Read(id)!;
         Assert.Equal(("first-model", "high"), (reopened.Model, reopened.Effort));
         Assert.Equal(CatalogSchema.CurrentVersion, upgraded.SchemaVersion);

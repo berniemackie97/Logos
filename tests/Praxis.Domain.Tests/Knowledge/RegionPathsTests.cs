@@ -62,4 +62,34 @@ public sealed class RegionPathsTests
         Assert.NotEqual(RegionPaths.Id("Inbox/20_notes"), RegionPaths.Id("Inbox/20_note"));
         Assert.Equal(32, RegionPaths.Id("x").Length);
     }
+
+    [Fact]
+    public void PlatformSeparatorsGiveTheSameKeysAndKeepTheCallersSpelling()
+    {
+        // Path.Combine uses the platform's own separator, so on Windows this exercises backslashes.
+        string root = Path.Combine(Path.GetTempPath(), "Inbox");
+        string locator = Path.Combine(root, "Alpha", "app", "Beta", "notes.md");
+
+        RegionPlacement? placement = RegionPaths.Place(locator, [root]);
+
+        Assert.Equal(new RegionPlacement("Inbox/Alpha", "Alpha", false, "Inbox/Alpha/app/Beta", "Beta"), placement);
+        Assert.Equal(Path.Combine(root, "Alpha"), RegionPaths.TopFolder(locator, [root], placement!));
+    }
+
+    [Fact]
+    public void ABackslashIsOnlyASeparatorWhereThePlatformSaysSo()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            // Both spellings of a Windows path land in the same regions, whatever the case of the drive and folders.
+            Assert.Equal(RegionPaths.Place("C:/Inbox/Alpha/app/Beta/n.md", ["C:/Inbox"]),
+                RegionPaths.Place(@"c:\inbox\Alpha\app\Beta\n.md", [@"C:\Inbox"]));
+            return;
+        }
+
+        // On Unix a backslash is an ordinary file-name character, so this is one loose file.
+        Assert.Equal(new RegionPlacement("Inbox/", "Loose files in Inbox", true, null, null),
+            RegionPaths.Place("/Inbox/Alpha\\Beta.md", ["/Inbox"]));
+    }
 }
+

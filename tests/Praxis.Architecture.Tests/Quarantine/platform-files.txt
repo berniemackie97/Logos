@@ -9,15 +9,6 @@ src/Praxis.Application/Agents/AgentToolOutput.cs
 src/Praxis.Application/Agents/AgentToolRegistry.cs
 src/Praxis.Application/Agents/AgentTurn.cs
 src/Praxis.Application/Agents/AgentWorkRequest.cs
-src/Praxis.Application/Agents/Capabilities/CapabilityExecution.cs
-src/Praxis.Application/Agents/Capabilities/CapabilityRequest.cs
-src/Praxis.Application/Agents/Capabilities/CapabilityRequestTool.cs
-src/Praxis.Application/Agents/Capabilities/CapabilityResultTool.cs
-src/Praxis.Application/Agents/Capabilities/CapabilityService.cs
-src/Praxis.Application/Agents/Capabilities/ICapabilityExecutor.cs
-src/Praxis.Application/Agents/Capabilities/ICapabilityJournal.cs
-src/Praxis.Application/Agents/Capabilities/IInstalledProgramProbe.cs
-src/Praxis.Application/Agents/Capabilities/ProgramDiscoveryTool.cs
 src/Praxis.Application/Agents/Compute/DecimalExpression.cs
 src/Praxis.Application/Agents/IAgentBackend.cs
 src/Praxis.Application/Agents/IAgentBackendFactory.cs
@@ -43,7 +34,6 @@ src/Praxis.Application/Agents/Runtime/AnswerVerifier.cs
 src/Praxis.Application/Agents/Runtime/CitationLedger.cs
 src/Praxis.Application/Agents/Runtime/DreamCommand.cs
 src/Praxis.Application/Agents/SessionSecretStore.cs
-src/Praxis.Application/Agents/Tools/AgentDelegateTool.cs
 src/Praxis.Application/Agents/Tools/ToolExpandTool.cs
 src/Praxis.Application/Models/IModelToolDetector.cs
 src/Praxis.Application/Models/MachinePlan.cs
@@ -70,9 +60,6 @@ src/Praxis.Infrastructure/Agents/AgentHttpRequestFootprint.cs
 src/Praxis.Infrastructure/Agents/AgentRelayCommand.cs
 src/Praxis.Infrastructure/Agents/AgentToolSocketHost.cs
 src/Praxis.Infrastructure/Agents/AnthropicAgentBackend.cs
-src/Praxis.Infrastructure/Agents/Capabilities/InstalledProgramProbe.cs
-src/Praxis.Infrastructure/Agents/Capabilities/LocalCapabilityExecutor.cs
-src/Praxis.Infrastructure/Agents/Capabilities/PackageCapabilityInstaller.cs
 src/Praxis.Infrastructure/Agents/ClaudeCodeSessionBackend.cs
 src/Praxis.Infrastructure/Agents/CliTranscript.cs
 src/Praxis.Infrastructure/Agents/CodexSessionBackend.cs
