@@ -2,7 +2,7 @@
 
 Praxis uses the exact .NET SDK `10.0.403` with `global.json` roll-forward disabled. Install that SDK before running the solution locally; newer SDKs installed alongside it will **not** be substituted automatically. CI installs the version selected in `global.json` using the pinned setup-dotnet action.
 
-The required pull-request pipeline runs locked NuGet restore, Release build and .NET tests on Ubuntu 24.04, macOS 15 (Apple Silicon runner) and Windows Server 2025. The Linux job also checks formatting, planning validation, dependency inventory and the published API's HTTP liveness after launching its output as a separate local process.
+The pull-request pipeline runs locked NuGet restore, Release build and .NET tests on standard GitHub-hosted runners: Ubuntu 24.04, macOS 26 (Apple Silicon) and Windows Server 2025. It uses read-only repository permission, no secrets and synthetic fixtures; no personal machine is registered as a runner. The macOS job also builds and tests the native app. Checks are not currently marked as required by branch protection. The Linux job also checks formatting, planning validation, dependency inventory and the published API's HTTP liveness after launching its output as a separate local process.
 
 These checks establish a consistent SDK, dependency graph and baseline portability for the current source. They do **not** establish byte-identical published binaries across operating systems, guarantee offline restore with no package cache, exercise client filesystem adapters on real devices, or validate database migrations/rollbacks before a schema exists.
 
