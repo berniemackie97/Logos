@@ -44,8 +44,6 @@ src/Praxis.Application/Agents/Runtime/CitationLedger.cs
 src/Praxis.Application/Agents/Runtime/DreamCommand.cs
 src/Praxis.Application/Agents/SessionSecretStore.cs
 src/Praxis.Application/Agents/Tools/AgentDelegateTool.cs
-src/Praxis.Application/Agents/Tools/DisabledTool.cs
-src/Praxis.Application/Agents/Tools/SystemActionTools.cs
 src/Praxis.Application/Agents/Tools/ToolExpandTool.cs
 src/Praxis.Application/Models/IModelToolDetector.cs
 src/Praxis.Application/Models/MachinePlan.cs
