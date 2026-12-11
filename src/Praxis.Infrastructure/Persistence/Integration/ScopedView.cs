@@ -57,13 +57,15 @@ public sealed class ScopedView : IDisposable
         }
 
         IReadOnlyList<string> tokens = Fold(term);
+
+        // One pass over each token's occurrences for every visible document at once. The instance list cannot be
+        // narrowed to a document before it is read, so asking per document would read the whole list once per document.
+        Dictionary<long, (int Count, int FirstToken)>[] occurrences = [.. tokens.Select(token => Instances(token, indexed.Keys, cancellationToken))];
         List<TermMatch> matches = [];
         foreach ((long rowId, EffectiveSource source) in indexed)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            (int Count, int FirstToken)[] each = [.. tokens.Select(token => Instances(token, rowId))];
-            int bound = each.Length == 0 ? 0 : each.Min(instance => instance.Count);
-            if (bound == 0)
+            if (occurrences.Length == 0 || occurrences.Any(found => !found.ContainsKey(rowId)))
             {
                 continue;
             }
@@ -73,8 +75,8 @@ public sealed class ScopedView : IDisposable
                 continue;
             }
 
-            TermMatch? found = tokens.Count == 1 ? Positioned(source, tokens[0], each[0].Count, each[0].FirstToken) : null;
-            found ??= Highlighted(source, rowId, term, bound, cancellationToken);
+            TermMatch? found = tokens.Count == 1 ? Positioned(source, tokens[0], occurrences[0][rowId].Count, occurrences[0][rowId].FirstToken) : null;
+            found ??= Highlighted(source, rowId, term, occurrences.Min(each => each[rowId].Count), cancellationToken);
             if (found is not null)
             {
                 matches.Add(found);
@@ -99,15 +101,29 @@ public sealed class ScopedView : IDisposable
         return matches;
     }
 
-    /// <summary>How often the folded token occurs in a row's content, and the index of its first occurrence.</summary>
-    private (int Count, int FirstToken) Instances(string token, long rowId)
+    /// <summary>For each given row that contains the folded token: how often, and the index of its first occurrence.</summary>
+    private Dictionary<long, (int Count, int FirstToken)> Instances(string token, IEnumerable<long> rowIds, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        long[] rows = [.. rowIds];
         using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = "SELECT count(*), min(\"offset\") FROM temp.text_instances WHERE term = $term AND doc = $row AND col = 'content'";
+        string[] names = [.. rows.Select((_, index) => "$row" + index)];
+        command.CommandText = "SELECT doc, count(*), min(\"offset\") FROM temp.text_instances " +
+            $"WHERE term = $term AND col = 'content' AND doc IN ({string.Join(", ", names)}) GROUP BY doc";
         command.Parameters.AddWithValue("$term", token);
-        command.Parameters.AddWithValue("$row", rowId);
+        for (int index = 0; index < rows.Length; index++)
+        {
+            command.Parameters.AddWithValue(names[index], rows[index]);
+        }
+
+        Dictionary<long, (int, int)> found = [];
         using SqliteDataReader reader = command.ExecuteReader();
-        return reader.Read() && !reader.IsDBNull(1) ? (reader.GetInt32(0), reader.GetInt32(1)) : (0, 0);
+        while (reader.Read())
+        {
+            found[reader.GetInt64(0)] = (reader.GetInt32(1), reader.GetInt32(2));
+        }
+
+        return found;
     }
 
     /// <summary>The index holds its own copy of the text; a copy that differs from the derivative is stale.</summary>
