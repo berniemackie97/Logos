@@ -25,7 +25,7 @@ public static partial class RegionPaths
         string? root = null;
         foreach (string candidate in roots.Select(Slash))
         {
-            if (locator.Length > candidate.Length + 1 && locator.StartsWith(candidate, StringComparison.Ordinal)
+            if (locator.Length > candidate.Length + 1 && locator.StartsWith(candidate, PathComparison)
                 && locator[candidate.Length] == '/' && (root is null || candidate.Length > root.Length))
             {
                 root = candidate;
@@ -72,11 +72,15 @@ public static partial class RegionPaths
         }
 
         string slashed = Slash(locator);
-        string? root = roots.Select(Slash).Where(candidate => slashed.StartsWith(candidate + "/", StringComparison.Ordinal))
+        string? root = roots.Select(Slash).Where(candidate => slashed.StartsWith(candidate + "/", PathComparison))
             .OrderByDescending(candidate => candidate.Length).FirstOrDefault();
         // Return the folder in the caller's own spelling so it matches records stored from the same locators.
         return root is null ? null : locator[..(root.Length + 1 + slashed[(root.Length + 1)..].Split('/')[0].Length)];
     }
+
+    // Windows paths compare without regard to case; elsewhere a different case is a different folder.
+    private static StringComparison PathComparison =>
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     // Keys are root-relative with '/', whatever the platform's separator. Where the separator is
     // already '/', nothing changes; a backslash is an ordinary file-name character there.
