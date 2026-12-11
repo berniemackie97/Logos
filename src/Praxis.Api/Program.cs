@@ -1,5 +1,12 @@
 using System.Globalization;
 using System.Net;
+using Praxis.Api.Integration;
+
+// Owner commands for component grants and fixtures. Without them this host serves health only.
+if (args is ["integration", ..])
+{
+    return await IntegrationCommands.RunAsync(args[1..], TimeProvider.System, CancellationToken.None);
+}
 
 const int defaultPort = 5080;
 string? configuredPort = Environment.GetEnvironmentVariable("PRAXIS_HEALTH_PORT");
@@ -32,6 +39,7 @@ app.MapGet("/health/ready", (IHostApplicationLifetime lifetime) =>
         ? Results.Text("Ready", "text/plain")
         : Results.Text("Not ready", "text/plain", statusCode: 503));
 app.Run();
+return 0;
 
 namespace Praxis.Api
 {
