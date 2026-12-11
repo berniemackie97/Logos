@@ -114,7 +114,7 @@ public sealed class SqliteCatalog : IDisposable
         Settings = new SqliteSettingsStore(database, clock);
         Activity = new SqliteActivityReader(database);
         Projects = new SqliteProjectRepository(database, Policy, clock);
-        Scoped = new SqliteScopedRetrieval(database);
+        Scoped = new SqliteScopedRetrieval(database, DatabasePath);
     }
 
     public static SqliteCatalog Open(string dataDirectory, TimeProvider? clock = null) =>

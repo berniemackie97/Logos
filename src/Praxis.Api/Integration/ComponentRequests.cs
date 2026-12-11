@@ -35,12 +35,13 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
     public async Task HandleAsync(HttpContext context)
     {
         Guid requestId = Guid.NewGuid();
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
         context.Response.Headers.CacheControl = "no-store";
         using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
         deadline.CancelAfter(Deadline);
         try
         {
-            object response = await RouteAsync(context, requestId, deadline.Token);
+            object response = await RouteAsync(context, requestId, started, deadline.Token);
 
             // Escaping can multiply a 64 KiB text by six; the whole body is measured before anything is sent.
             byte[] payload = JsonSerializer.SerializeToUtf8Bytes(response, response.GetType(), Wire.Json);
@@ -68,7 +69,7 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
         }
     }
 
-    private async Task<object> RouteAsync(HttpContext context, Guid requestId, CancellationToken cancellationToken)
+    private async Task<object> RouteAsync(HttpContext context, Guid requestId, long started, CancellationToken cancellationToken)
     {
         HttpRequest request = context.Request;
         if (host is null || request.Headers.Host.Count != 1 || request.Headers.Host[0] != host || request.Headers.ContainsKey("Origin"))
@@ -96,23 +97,23 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
                     ? grants.Renew(grantId, body.RenewalSecret) : null) ?? throw Refusal.Unauthorized();
                 return (issued.GrantId, (object)new Wire.TokenResponse(issued.AccessToken, Wire.Timestamp(issued.ExpiresUtc), issued.RenewalSecret));
             }),
-            ("GET", "/v1/authorization") => await AuthorizedAsync(request, requestId, "authorization", cancellationToken, access =>
+            ("GET", "/v1/authorization") => await AuthorizedAsync(request, requestId, "authorization", started, cancellationToken, access =>
                 Task.FromResult<object>(catalog.Scoped.WithView(access.SourceIds, view =>
-                    new Wire.AuthorizationResponse(Revision(view), Wire.Timestamp(access.GrantExpiresUtc))))),
-            ("POST", "/v1/knowledge/search") => await AuthorizedAsync(request, requestId, "search", cancellationToken, async access =>
+                    new Wire.AuthorizationResponse(Revision(view), Wire.Timestamp(access.GrantExpiresUtc)), cancellationToken))),
+            ("POST", "/v1/knowledge/search") => await AuthorizedAsync(request, requestId, "search", started, cancellationToken, async access =>
             {
                 Wire.SearchRequest body = await ReadAsync<Wire.SearchRequest>(request, cancellationToken);
                 return catalog.Scoped.WithView(access.SourceIds, view =>
-                    new Wire.SearchResponse(Revision(view), KnowledgeQueries.Search(view, body, cancellationToken)));
+                    new Wire.SearchResponse(Revision(view), KnowledgeQueries.Search(view, body, cancellationToken)), cancellationToken);
             }),
-            ("POST", "/v1/knowledge/open") => await AuthorizedAsync(request, requestId, "open", cancellationToken, async access =>
+            ("POST", "/v1/knowledge/open") => await AuthorizedAsync(request, requestId, "open", started, cancellationToken, async access =>
             {
                 Wire.OpenRequest body = await ReadAsync<Wire.OpenRequest>(request, cancellationToken);
                 return catalog.Scoped.WithView(access.SourceIds, view =>
                 {
                     (string title, int offset, string text) = KnowledgeQueries.Open(view, body.Citation);
                     return new Wire.OpenResponse(Revision(view), title, offset, text);
-                });
+                }, cancellationToken);
             }),
             _ => throw Refusal.NotFound()
         };
@@ -146,7 +147,7 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
     }
 
     private async Task<object> AuthorizedAsync(HttpRequest request, Guid requestId, string capability,
-        CancellationToken cancellationToken, Func<GrantedAccess, Task<object>> work)
+        long started, CancellationToken cancellationToken, Func<GrantedAccess, Task<object>> work)
     {
         string? token = request.Headers.Authorization is [{ } value] && value.StartsWith("Bearer ", StringComparison.Ordinal)
             ? value["Bearer ".Length..] : null;
@@ -165,6 +166,13 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
                 object response = await work(access);
                 BeforeResponse?.Invoke();
                 cancellationToken.ThrowIfCancellationRequested();
+
+                // The timer above can be late on a busy machine; elapsed time is what the deadline means.
+                if (System.Diagnostics.Stopwatch.GetElapsedTime(started) > Deadline)
+                {
+                    throw new OperationCanceledException();
+                }
+
                 return grants.Standing(access, token!) switch
                 {
                     GrantStanding.Current => response,

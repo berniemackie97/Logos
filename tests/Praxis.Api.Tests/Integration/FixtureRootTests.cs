@@ -170,12 +170,7 @@ public sealed class FixtureRootTests : IDisposable
 
     private static string CreatePrivate(string path)
     {
-        Directory.CreateDirectory(path);
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
-
+        PrivateDirectory.Create(path);
         return path;
     }
 }

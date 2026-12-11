@@ -18,9 +18,9 @@ public sealed class ResponseBoundsTests
         {
             if (slow)
             {
-                Thread.Sleep(400);
+                Thread.Sleep(2_500);
             }
-        }, deadline: TimeSpan.FromMilliseconds(150));
+        }, deadline: TimeSpan.FromSeconds(2));
         (_, _, string token) = await harness.PairAsync("a.md");
 
         slow = true;

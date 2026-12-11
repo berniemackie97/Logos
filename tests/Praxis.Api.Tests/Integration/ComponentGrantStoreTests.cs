@@ -13,10 +13,7 @@ public sealed class ComponentGrantStoreTests : IDisposable
 
     public ComponentGrantStoreTests()
     {
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
+        PrivateDirectory.Create(directory);
     }
 
     public void Dispose()
