@@ -5,6 +5,7 @@
     <PackageReference Include="YamlDotNet" />
     <InternalsVisibleTo Include="Praxis.Infrastructure.Tests" />
     <InternalsVisibleTo Include="Praxis.SyncHost.Tests" />
+    <InternalsVisibleTo Include="Praxis.Api.Tests" />
     <ProjectReference Include="../Praxis.Application/Praxis.Application.csproj" />
     <ProjectReference Include="../Praxis.Notes/Praxis.Notes.csproj" />
     <EmbeddedResource Include="Agents/BundledSkills/**/SKILL.md" LogicalName="Praxis.BundledSkills.%(RecursiveDir)SKILL.md" />

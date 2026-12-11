@@ -6,6 +6,7 @@ using Praxis.Infrastructure.Persistence.Collections;
 using Praxis.Infrastructure.Persistence.Enrichment;
 using Praxis.Infrastructure.Persistence.Finance;
 using Praxis.Infrastructure.Persistence.Intake;
+using Praxis.Infrastructure.Persistence.Integration;
 using Praxis.Infrastructure.Persistence.Knowledge;
 using Praxis.Infrastructure.Persistence.Library;
 using Praxis.Infrastructure.Persistence.Links;
@@ -74,6 +75,8 @@ public sealed class SqliteCatalog : IDisposable
 
     public SqliteProjectRepository Projects { get; }
 
+    public SqliteScopedRetrieval Scoped { get; }
+
     private SqliteCatalog(string dataDirectory, FileStream lockFile, SqliteConnection connection, SqliteConnection? reader, TimeProvider clock)
     {
         DataDirectory = dataDirectory;
@@ -113,6 +116,7 @@ public sealed class SqliteCatalog : IDisposable
         Settings = new SqliteSettingsStore(database, clock);
         Activity = new SqliteActivityReader(database);
         Projects = new SqliteProjectRepository(database, Policy, clock);
+        Scoped = new SqliteScopedRetrieval(database);
     }
 
     public static SqliteCatalog Open(string dataDirectory, TimeProvider? clock = null) =>
