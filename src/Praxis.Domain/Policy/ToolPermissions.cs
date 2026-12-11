@@ -9,6 +9,12 @@ public static class ToolPermissions
 
     public static readonly IReadOnlyList<string> All = [ReadOnly, ProposeEdits, AllowEdits];
 
+    /// <summary>Whether the owner lets Praxis draft changes for review.</summary>
+    public static bool CanPropose(string permission) => permission is ProposeEdits or AllowEdits;
+
+    /// <summary>Whether the owner lets Praxis apply changes itself.</summary>
+    public static bool CanWrite(string permission) => permission == AllowEdits;
+
     public static int Permissiveness(string permission) => permission switch
     {
         ReadOnly => 0,

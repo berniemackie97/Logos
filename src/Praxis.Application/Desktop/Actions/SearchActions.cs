@@ -1,6 +1,5 @@
 using Praxis.Application.Desktop.Contracts;
 using Praxis.Application.Inference;
-using Praxis.Application.Models;
 using Praxis.Application.Search;
 using Praxis.Domain.Models;
 using Praxis.Domain.Search;

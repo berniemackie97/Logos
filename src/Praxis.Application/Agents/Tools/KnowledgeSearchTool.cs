@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Praxis.Application.Inference;
 using Praxis.Application.Knowledge;
-using Praxis.Application.Models;
 using Praxis.Application.Policy;
 using Praxis.Application.Search;
 using Praxis.Domain.Agents;

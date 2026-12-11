@@ -1,9 +1,10 @@
+using Praxis.Application.Agents.Memory;
 using Praxis.Domain.Agents;
 
 namespace Praxis.Application.Agents;
 
-/// <summary>Durable requests, run receipts and a bounded learning cursor over canonical conversations.</summary>
-public interface IAgentRunJournal
+/// <summary>Durable chat requests and run receipts over canonical conversations.</summary>
+public interface IAgentRunJournal : ILearningJournal
 {
     void Enqueue(Guid runId, Guid conversationId, string request, bool useTools, string kind);
     bool TryStart(Guid runId);
@@ -18,9 +19,4 @@ public interface IAgentRunJournal
     bool HasActiveDream();
     bool RecentlyReviewed(Praxis.Domain.Knowledge.KnowledgeSnapshot snapshot);
     IReadOnlyList<AgentCommandHistory> CommandHistory(Guid conversationId, int limit);
-    string LearningReadiness(int dailyCalls, int dailyTokens);
-    AgentLearningEpisode? ClaimLearning(int dailyCalls, int dailyTokens, DateTimeOffset? completedBefore = null);
-    bool EvidenceCurrent(Guid runId);
-    void FinishLearning(Guid runId, string outcome, Guid? skillRevision, int inputTokens, int outputTokens, string? model);
-    IReadOnlyList<AgentLearningReceipt> LearningHistory(int limit);
 }
