@@ -6,6 +6,7 @@ using Praxis.Domain.Agents;
 using Praxis.Domain.Policy;
 using Praxis.Infrastructure.Composition;
 using Praxis.Infrastructure.Persistence;
+using Praxis.Infrastructure.Tests.Support;
 using Xunit;
 
 namespace Praxis.Infrastructure.Tests.Agents;
@@ -79,7 +80,7 @@ public sealed partial class AgentRuntimeTests
     public async Task SessionUsageDoesNotInventHttpRequestSizes()
     {
         using SqliteCatalog catalog = SqliteCatalog.Open(root, clock);
-        AgentBackendProfile cli = new("codex", AgentBackendKinds.Codex, null, "gpt-test", null, "/usr/bin/true", true);
+        AgentBackendProfile cli = new("codex", AgentBackendKinds.Codex, null, "gpt-test", null, TestPaths.Executable, true);
         catalog.Agents.SaveBackend(cli);
         AgentConversation chat = catalog.Agents.Create(cli.BackendId, "metrics");
         SessionBackend session = new(_ => Task.FromResult(new AgentTurn("Done.", [], 75, 11)));

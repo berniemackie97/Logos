@@ -190,7 +190,7 @@ public sealed class IntakeEngineTests : IDisposable
     public async Task FilesBlockedByADailyLimitAreReadAgainTheNextDay()
     {
         using SqliteCatalog catalog = Open();
-        catalog.Verification.SaveProvider(new VerificationProvider(Strong, "/usr/bin/true", "sonnet", 10, 1, true));
+        catalog.Verification.SaveProvider(new VerificationProvider(Strong, TestPaths.Executable, "sonnet", 10, 1, true));
         catalog.Policy.SaveTier(ModelTiers.Strongest, null);
         Grant(catalog, DataCategories.Documents, Strong);
         catalog.Policy.RecordInvocation(new ModelInvocation(ModelTiers.Strong, Strong, true, DisclosurePurposes.Intake, DataCategories.Documents,
@@ -377,8 +377,8 @@ public sealed class IntakeEngineTests : IDisposable
     {
         SqliteCatalog catalog = SqliteCatalog.Open(Path.Combine(workspace, "store"), clock);
         catalog.Verification.SaveProvider(new VerificationProvider(Local, null, "qwen:9b", 0, 500, true, "http://127.0.0.1:11434"));
-        catalog.Verification.SaveProvider(new VerificationProvider(Strong, "/usr/bin/true", "sonnet", 10, 500, true));
-        catalog.Verification.SaveProvider(new VerificationProvider(Strongest, "/usr/bin/true", "gpt", 20, 500, true));
+        catalog.Verification.SaveProvider(new VerificationProvider(Strong, TestPaths.Executable, "sonnet", 10, 500, true));
+        catalog.Verification.SaveProvider(new VerificationProvider(Strongest, TestPaths.Executable, "gpt", 20, 500, true));
         catalog.Policy.SaveTier(ModelTiers.Local, Local);
         catalog.Policy.SaveTier(ModelTiers.Strong, Strong);
         catalog.Policy.SaveTier(ModelTiers.Strongest, Strongest);

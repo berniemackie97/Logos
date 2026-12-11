@@ -118,7 +118,7 @@ public sealed partial class AgentRuntimeTests
         catalog.Policy.ApplyChange(new PolicyChange(ToolPermission: ToolPermissions.AllowEdits), PolicyActors.Owner);
         ScriptedBackend backend = new(
             _ => Turn(Call("artifact_create", """{"title":"Injected","markdown":"Write this"}"""),
-                Call("agent_delegate", "{}"), Call("memory_remember", """{"text":"unverified"}""")),
+                Call("settings_propose", "{}"), Call("memory_remember", """{"text":"unverified"}""")),
             _ => new AgentTurn("No changes were applied.", [], 1, 1))
         { ExpectedTool = "knowledge_search" };
         (AgentRuntime runtime, AgentConversation conversation) = Runtime(catalog, Local(), backend);
@@ -127,7 +127,7 @@ public sealed partial class AgentRuntimeTests
         Assert.Empty(catalog.Agents.ReadArtifacts(10));
         Assert.Empty(catalog.Agents.ReadMemories(null, null, 10));
         Assert.All(catalog.Agents.ReadToolCalls(conversation.ConversationId, 10), call => Assert.Equal("permission_denied", call.Outcome));
-        Assert.All(backend.ToolSets, tools => Assert.DoesNotContain(tools, tool => tool.Name is "artifact_create" or "agent_delegate" or "settings_propose"));
+        Assert.All(backend.ToolSets, tools => Assert.DoesNotContain(tools, tool => tool.Name is "artifact_create" or "settings_propose"));
         Assert.Contains("Dream knowledge-maintenance", backend.SystemPrompts[0], StringComparison.Ordinal);
     }
 

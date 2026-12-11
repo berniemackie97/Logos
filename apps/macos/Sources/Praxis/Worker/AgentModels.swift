@@ -203,26 +203,6 @@ struct BrainRecallReceipt: Decodable, Identifiable {
     let createdUtc: String
 }
 
-struct CapabilityItem: Decodable, Identifiable {
-    let id: String
-    let operation: String
-    let target: String?
-    let description: String
-    let status: String
-    let detail: String?
-
-    var title: String {
-        switch operation {
-        case "terminal": "Run a terminal command"
-        case "brew-install": "Install with Homebrew"
-        case "npm-install": "Install with npm"
-        default: "Open a browser address"
-        }
-    }
-}
-
-struct CapabilityRequestsData: Decodable { let requests: [CapabilityItem] }
-
 struct AgentConversationData: Decodable {
     let conversation: AgentConversation
     let messages: [AgentMessage]

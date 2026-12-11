@@ -1,0 +1,8 @@
+# Sources are LF everywhere, so multi-line string literals and fixtures mean the same on every platform.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.zip binary
+*.dll binary
+*.pdb binary

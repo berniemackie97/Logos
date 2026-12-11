@@ -1023,7 +1023,17 @@ public sealed class PrivateSyncHostTests
             using X509Certificate2 issued = request.Create(root,
                 DateTimeOffset.UtcNow.AddMinutes(-5),
                 DateTimeOffset.UtcNow.AddHours(1), RandomNumberGenerator.GetBytes(16));
-            return issued.CopyWithPrivateKey(signer);
+            X509Certificate2 withKey = issued.CopyWithPrivateKey(signer);
+            // Windows TLS cannot use an in-memory key, as either server or client.
+            if (!OperatingSystem.IsWindows())
+            {
+                return withKey;
+            }
+
+            using (withKey)
+            {
+                return X509CertificateLoader.LoadPkcs12(withKey.Export(X509ContentType.Pkcs12), null, X509KeyStorageFlags.UserKeySet);
+            }
         }
 
         private static void PrivateDirectory(string path)
