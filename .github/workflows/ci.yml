@@ -54,28 +54,6 @@ jobs:
       - name: Verify the macOS worker connection
         if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'macOS') }}
         run: bash scripts/macos/test-worker-session.sh
-      - run: node --version
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: node --check integrations/obsidian/src/main.js
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: node --check integrations/obsidian/src/archive-session.js
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: node --check integrations/obsidian/src/cli-process.js
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: node --test integrations/obsidian/test/archive-session.test.js
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: node --check integrations/obsidian/scripts/package.js
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: node integrations/obsidian/scripts/package.js artifacts/obsidian/praxis-vault
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: node --check artifacts/obsidian/praxis-vault/main.js
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: node --test integrations/obsidian/test/packaged-plugin.test.js
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: node --check integrations/obsidian/scripts/install-local.js
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-      - run: node --test integrations/obsidian/test/install-local.test.js
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: dotnet publish src/Praxis.Api/Praxis.Api.csproj -c Release --no-build --no-restore -o artifacts/publish
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       - run: python3 scripts/release/smoke_api.py
@@ -90,10 +68,6 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 scripts/release/smoke_recovery_set.py
         if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux' || matrix.os == 'macOS') }}
-      - run: node --test integrations/obsidian/test/archive-session-cli.test.js
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
-      - run: node --test integrations/obsidian/test/install-local-cli.test.js
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 -m unittest discover -s scripts/release -p 'test_*.py' -v
         if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 scripts/release/dependency_inventory.py --check
@@ -106,7 +80,7 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 -m unittest discover -s scripts/research -p 'test_*.py' -v
         if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
-      - run: python3 -m unittest discover -s scripts/training -p 'test_*.py' -v
+      - run: python3 -m unittest discover -s evaluation/knowledge-maintenance -p 'test_*.py' -v
         if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}
       - run: python3 scripts/research/local_catalog_probe.py
         if: ${{ !cancelled() && steps.build.outcome == 'success' && (matrix.os == 'Linux') }}

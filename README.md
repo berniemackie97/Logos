@@ -126,17 +126,11 @@ dotnet run --project tools/Praxis.VaultCli -- update /path/to/vault /backups/fir
 
 Unresolved or ambiguous supported embeds block publication. Disappearing tracked links are listed by exact note/attachment IDs in a read-only `plan`, while explicit stored references remain untouched. To approve a removal, create a UTF-8 JSON file outside the vault containing an array of `{"noteId":"<uuid>","attachmentId":"<uuid>"}` pairs copied from the plan, then run `update ... --approve-unlinks /path/to/approved.json`. The approval must match the complete set of removed pairs; extra, duplicate or stale approvals fail without publishing. Paths and Markdown text are never rewritten. The scanner recognizes only the subset documented in [ADR 0011](docs/decisions/0011-vault-attachment-link-audit.md).
 
-See [ADR 0009](docs/decisions/0009-local-vault-capture-restore.md) for size limits, filesystem failure boundaries and outstanding Obsidian integration work.
+See [ADR 0009](docs/decisions/0009-local-vault-capture-restore.md) for size limits, and filesystem failure boundaries.
 
-## Historical optional Obsidian desktop adapter
+## Retired Obsidian desktop adapter
 
-Further full Obsidian desktop/mobile plugin parity is **not planned** (#22/#23); this prior integration remains described for owners who already use it. The first-party graph is #383. No archived plugin behavior is an MVP dependency.
-
-The first Obsidian desktop integration is under [`integrations/obsidian`](integrations/obsidian/README.md). It exposes explicit local archive capture/update and preview commands through Obsidian, tracking file renames into an external session ledger so the existing CLI can reconcile stable IDs. Its plugin manifest is desktop-only; it does not synchronize or rewrite notes. See [ADR 0013](docs/decisions/0013-obsidian-desktop-local-adapter.md).
-
-The adapter has automated Node tests, but **real Obsidian desktop event and device validation has not been completed**. Encrypted backups, real-Obsidian folder-event acceptance, background synchronization and mobile support remain outstanding.
-
-For a practical local trial using the current desktop adapter, see the [Mac first-run and restore checklist](integrations/obsidian/LOCAL-TRIAL.md). It uses a disposable Obsidian vault and actual .NET CLI preflight before installing a plugin, without enabling server synchronization or automatic knowledge classification.
+The historical Obsidian desktop plugin and CLI bridge were retired from this repository on 2026-12-11 as part of the Wave B legacy retirement. Full Obsidian desktop/mobile plugin parity is **not planned** (#22/#23), and real desktop event and device validation was never completed. The design history remains in [ADR 0013](docs/decisions/0013-obsidian-desktop-local-adapter.md), [ADR 0014](docs/decisions/0014-obsidian-package-and-lifecycle.md) and [ADR 0015](docs/decisions/0015-obsidian-local-trial.md), and the source remains in Git history. Portable Markdown/vault import and export through `Praxis.VaultCli` remain supported; no Obsidian plugin is an MVP dependency. If you used the plugin, see [what remains on your machine and how to recover it](docs/operations/retired-obsidian-adapter.md).
 
 ## Release verification
 
