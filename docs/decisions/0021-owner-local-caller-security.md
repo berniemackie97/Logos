@@ -2,6 +2,8 @@
 
 **Status:** Owner-approved local caller policy, merged in PR #139 / closed #129. **Local caller controls and cross-platform/GUI denial tests remain separately gated** by #107/#112/#117/#215 and actual CI (#137). This ADR does not authorize enabling an integration or remotely reachable private-data service.
 
+**Amendment 1 (proposed, 2026-12-11):** adds a `component` grant for first-party Praxis components. See [Amendment 1](#amendment-1-component-grants-for-praxis-components-proposed). Where it differs from the text below, the amendment applies to `component` grants only; the rest of this ADR is unchanged.
+
 ## Scope and evidence
 
 Praxis's first-party application will serve one logged-in OS owner using owner-private local data. At the audited baseline, `src/Praxis.Api/Program.cs` registers only `/health/live`; it has no private-data route, authentication middleware, paired integration, IPC endpoint or user interface. `Praxis.Storage` offers an explicitly called plaintext local catalog with immutable originals and processing results; its caller-supplied paths, source IDs and idempotency keys **are not identities or authorization grants**. Therefore existing tests can establish that the current API has no private routes, not that future identity, network or OS isolation is implemented.
@@ -100,3 +102,48 @@ Audit records contain UTC time, event type, opaque correlation/grant identifier,
 - **#129:** the owner merged PR #139 and closed the decision spike. That merge accepted the **policy**, not passing CI, protected-IPC implementation or OS-account isolation; the latter tests remain in #107/#215 and the [owner-local verification matrix](../testing/owner-local-caller-security.md). No other security issue becomes Done because the decision was merged.
 
 See [executable security verification plan](../testing/owner-local-caller-security.md).
+
+## Amendment 1: component grants for Praxis components (proposed)
+
+**Status:** proposed; requires owner review of this change. Tracked by #573 and #574 (parts of #107). Nothing here is implemented, and merging it does not authorize use with owner data.
+
+### Why
+
+[ADR 0059](0059-logos-praxis-core-boundary.md) makes Logos the knowledge authority that other Praxis components consume, and retires the native first-party UI. One component, the Praxis user experience, needs source-scoped read access on the same machine. This ADR anticipated only `extension` and `mcp` integrations, and pairing through the first-party UI.
+
+### Amendments
+
+| Concern | Rule for `component` grants |
+| --- | --- |
+| Grant kind | `component`, alongside `extension` and `mcp`. Operations: search and open cited text. Read-only; no capture, write, delete, delegation or model call. |
+| Issuer and authority | Logos issues, verifies and revokes its own grants because it is the resource and authorization authority. This does not make Logos a platform identity provider. |
+| Trust bootstrap | The owner runs a Logos command in their OS session, confirms each source id by title and sets an expiry. No wildcard, no automatic additions, at most 100 sources, no grant without expiry. |
+| Server authentication | TLS using the platform's libraries, with a certificate for `127.0.0.1` pinned by the client at pairing. Validation is never disabled and there is no plaintext fallback. |
+| Client authentication | A single-use pairing code (5 minutes, rate limited, consumed atomically) yields a renewal secret; renewal rotates it and yields an access token of at most 15 minutes. Reuse of a consumed secret revokes the family. |
+| Why not inherited pipes | Trusting a process because it spawned or was spawned by Logos would decide cross-component trust by parentage. Internal Logos IPC is unaffected. |
+| Listener | A TLS endpoint separate from the health listener, bound only to `127.0.0.1`. Private routes are unreachable on any other endpoint. The Host and Origin rules above apply. |
+| Store | Grant registry, TLS key and audit records are owner-private and kept outside the catalog directory, which rejects unknown entries. The catalog schema does not change. |
+
+Credential entropy, verifier storage, revocation on the next request, audit content, quotas and error rules are those already stated above.
+
+### Execution gate
+
+This replaces "no source-bearing routes" only as follows. The listener is **off by default** and starts only with an explicit enable setting and data root. It serves only a fixture root that a Logos command created in an empty, owner-only directory, whose recorded canonical path, filesystem identity and random id match both a marker file and the catalog. Symlinked, traversing, existing-catalog and owner-data paths are refused. These checks reduce mistakes; they cannot prove content is synthetic, and putting real data into a fixture root is prohibited. Any non-synthetic use needs a separate owner decision.
+
+### Authorization
+
+The effective set is the grant's source allowlist, intersected with active sources, their latest revision with completed text extraction, and the policies below. The grant only narrows. A source that cannot be evaluated is excluded.
+
+- Every catalog source belongs to the single owner-local security space; the catalog records no per-source space. When it does, that space's rules apply here too.
+- A source the owner pinned local-only (`source_categories.local_only`) is excluded from component grants, because a consumer may later use content with a remote model. Provider disclosure rules otherwise govern models, not this read.
+
+A response depends only on the query and the effective set. Ranking therefore uses each hit's own text and the query, not corpus-wide statistics such as `bm25()`; matching uses extracted text, not file paths; and the authorization revision a client polls is a keyed MAC over the effective set that never changes because of an excluded source. Unknown, ungranted, excluded, revoked and stale references return the same `404`. Owner-facing search is unchanged.
+
+### Residual risks
+
+A stolen unexpired bearer token works within its scope until expiry or revocation. Response time may depend on total index size. Same-user code is not defended against, as stated above. A request authorized just before a revocation commits may still be delivered.
+
+### Verification before the gate is lifted
+
+Real-socket tests for binding, Host and Origin refusal, TLS pinning against an impostor, pairing races, renewal replay, expiry and revocation; fixture-root refusals; a differential test showing hidden-source changes leave responses unchanged; identical denial bodies; and the dependency fence showing no new coupling to quarantined code.
+
