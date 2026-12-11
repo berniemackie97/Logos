@@ -56,7 +56,7 @@ public sealed class ScopedView : IDisposable
             return [];
         }
 
-        IReadOnlyList<string> tokens = Fold(term);
+        IReadOnlyList<string> tokens = Fold(term, cancellationToken);
 
         // One pass over each token's occurrences for every visible document at once. The instance list cannot be
         // narrowed to a document before it is read, so asking per document would read the whole list once per document.
@@ -75,7 +75,9 @@ public sealed class ScopedView : IDisposable
                 continue;
             }
 
-            TermMatch? found = tokens.Count == 1 ? Positioned(source, tokens[0], occurrences[0][rowId].Count, occurrences[0][rowId].FirstToken) : null;
+            cancellationToken.ThrowIfCancellationRequested();
+
+            TermMatch? found = tokens.Count == 1 ? Positioned(source, tokens[0], occurrences[0][rowId].Count, occurrences[0][rowId].FirstToken, cancellationToken) : null;
             found ??= Highlighted(source, rowId, term, occurrences.Min(each => each[rowId].Count), cancellationToken);
             if (found is not null)
             {
@@ -139,11 +141,11 @@ public sealed class ScopedView : IDisposable
     /// Turns the index's token position into a byte offset in the stored text, or null when the text does not split
     /// into tokens the way the index did, so the token found is not the term.
     /// </summary>
-    private TermMatch? Positioned(EffectiveSource source, string token, int count, int firstToken)
+    private TermMatch? Positioned(EffectiveSource source, string token, int count, int firstToken, CancellationToken cancellationToken)
     {
         byte[] text = Text(source);
-        return TextTokens.Find(text, firstToken, Classify) is { } range &&
-            Fold(Encoding.UTF8.GetString(text, range.Offset, range.Length)) is [var folded] && folded == token
+        return TextTokens.Find(text, firstToken, rune => Classify(rune, cancellationToken), cancellationToken) is { } range &&
+            Fold(Encoding.UTF8.GetString(text, range.Offset, range.Length), cancellationToken) is [var folded] && folded == token
             ? new TermMatch(source.SourceId, count, range.Offset)
             : null;
     }
@@ -189,20 +191,24 @@ public sealed class ScopedView : IDisposable
     // stays one token (it continues one). Anything else separates tokens.
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, TokenClass> Classes = new();
 
-    private TokenClass Classify(Rune rune) => Classes.GetOrAdd(rune.Value, _ =>
-    {
-        string character = rune.ToString();
-        if (Fold(character).Count > 0)
+    // A code point not seen before costs a few statements on the tokenizer connection, which the deadline cannot
+    // interrupt, so the token is looked at before each one.
+    private TokenClass Classify(Rune rune, CancellationToken cancellationToken) =>
+        Classes.TryGetValue(rune.Value, out TokenClass known) ? known : Classes.GetOrAdd(rune.Value, _ =>
         {
-            return TokenClass.Start;
-        }
+            string character = rune.ToString();
+            if (Fold(character, cancellationToken).Count > 0)
+            {
+                return TokenClass.Start;
+            }
 
-        return Fold("a" + character + "a").Count == 1 ? TokenClass.Continue : TokenClass.Separator;
-    });
+            return Fold("a" + character + "a", cancellationToken).Count == 1 ? TokenClass.Continue : TokenClass.Separator;
+        });
 
     /// <summary>The tokens the catalog's tokenizer produces for a text, in order, folded as the index stores them.</summary>
-    private IReadOnlyList<string> Fold(string text)
+    private IReadOnlyList<string> Fold(string text, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (tokenizer is null)
         {
             tokenizer = new SqliteConnection("Data Source=:memory:");

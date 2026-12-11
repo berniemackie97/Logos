@@ -49,14 +49,27 @@ public sealed class ComponentGrantStoreTests : IDisposable
 
         Assert.Throws<InvalidDataException>(() => ComponentGrantStore.Open(directory, "fixture", clock));
         Assert.Throws<InvalidDataException>(() => ComponentGrantStore.Open(directory, "another-fixture", clock));
+        // An owner-private directory that holds no catalog: the refusal is about the missing key, not about storage.
         string empty = Path.Combine(directory, "empty");
-        Directory.CreateDirectory(empty);
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(empty, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
+        PrivateDirectory.Create(empty);
 
         Assert.Throws<InvalidOperationException>(() => ComponentGrantStore.Open(empty, "fixture", clock));
+    }
+
+    [Fact]
+    public void StorageThatIsNotOwnerPrivateIsRefusedBeforeAnythingInItIsTrusted()
+    {
+        // Inherits its permissions (Windows) or is group/other accessible (Unix); neither is owner-private.
+        string shared = Path.Combine(directory, "shared");
+        Directory.CreateDirectory(shared);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(shared, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute);
+        }
+
+        Assert.Throws<UnauthorizedAccessException>(() => ComponentGrantStore.Open(shared, "fixture", clock));
+        Assert.Throws<UnauthorizedAccessException>(() => ComponentGrantStore.Initialize(shared, "fixture", clock));
+        Assert.Empty(Directory.GetFileSystemEntries(shared));
     }
 
     [Fact]

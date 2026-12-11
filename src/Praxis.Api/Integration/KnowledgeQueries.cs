@@ -43,7 +43,11 @@ public static class KnowledgeQueries
         }
 
         return [.. matched
-            .Select(source => (Source: source, Text: view.Text(source), Matches: matches[source.SourceId].ToArray()))
+            .Select(source =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return (Source: source, Text: view.Text(source), Matches: matches[source.SourceId].ToArray());
+            })
             .OrderByDescending(found => found.Matches.Length)
             .ThenByDescending(found => LexicalRanking.Score(found.Matches.Select(match => match.Occurrences), found.Text.Length))
             .ThenBy(found => found.Source.SourceId.ToString("D"), StringComparer.Ordinal)

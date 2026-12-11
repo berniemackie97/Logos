@@ -22,7 +22,7 @@ public sealed class SqliteScopedRetrieval
 
     /// <summary>Every source that a grant could currently name.</summary>
     public IReadOnlyList<GrantableSource> GrantableSources() => Guarded(() => database.ExecuteSnapshot(connection =>
-        ReadSources(connection, null).Select(row => new GrantableSource(row.Source.SourceId, row.Source.Title)).ToArray()));
+        ReadSources(connection, null, default).Select(row => new GrantableSource(row.Source.SourceId, row.Source.Title)).ToArray()));
 
     /// <summary>
     /// Runs work against the effective set of these sources, within one catalog snapshot. Each call has its own read-only
@@ -46,7 +46,7 @@ public sealed class SqliteScopedRetrieval
                 begin.ExecuteNonQuery();
             }
 
-            using ScopedView view = new(connection, ReadSources(connection, allowed));
+            using ScopedView view = new(connection, ReadSources(connection, allowed, cancellationToken));
             return work(view);
         }
         catch (SqliteException exception) when (exception.SqliteErrorCode == 9 && cancellationToken.IsCancellationRequested)
@@ -96,7 +96,7 @@ public sealed class SqliteScopedRetrieval
         }
     }
 
-    private List<ScopedRow> ReadSources(SqliteConnection connection, IReadOnlySet<Guid>? allowed)
+    private List<ScopedRow> ReadSources(SqliteConnection connection, IReadOnlySet<Guid>? allowed, CancellationToken cancellationToken)
     {
         using SqliteCommand command = connection.CreateCommand("""
             SELECT s.source_id, v.item_id, v.revision, v.digest, s.locator, d.created_utc, k.rowid
@@ -129,12 +129,17 @@ public sealed class SqliteScopedRetrieval
         return [.. found.Select(row => new ScopedRow(
             new EffectiveSource(row.Source, row.Item, row.Revision, row.Digest, ScopedView.ProcessorKey,
                 // Always the digest of the bytes read in this snapshot: a remembered value could outlive a replaced derivative.
-                Digest(ScopedView.ReadText(connection, row.Item, row.Revision)),
+                Digest(ScopedView.ReadText(connection, row.Item, row.Revision), cancellationToken),
                 Title(row.Locator)),
             row.Row))];
     }
 
-    private static string Digest(byte[] text) => Convert.ToHexStringLower(SHA256.HashData(text));
+    // An interrupt aimed at a statement is lost if none is running, so the token is also looked at between documents.
+    private static string Digest(byte[] text, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Convert.ToHexStringLower(SHA256.HashData(text));
+    }
 
     // A file name only: never a path, and none of the characters the contract forbids.
     private static string Title(string locator)
