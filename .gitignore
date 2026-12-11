@@ -15,7 +15,7 @@ secrets.json
 *.pfx
 *.key
 
-.artifacts/
+artifacts/
 
 # Generated Python test/roadmap bytecode
 __pycache__/

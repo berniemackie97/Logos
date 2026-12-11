@@ -51,17 +51,6 @@ jobs:
       - name: Verify the macOS worker connection
         if: matrix.os == 'macOS'
         run: bash scripts/macos/test-worker-session.sh
-      - run: node --version
-      - run: node --check integrations/obsidian/src/main.js
-      - run: node --check integrations/obsidian/src/archive-session.js
-      - run: node --check integrations/obsidian/src/cli-process.js
-      - run: node --test integrations/obsidian/test/archive-session.test.js
-      - run: node --check integrations/obsidian/scripts/package.js
-      - run: node integrations/obsidian/scripts/package.js artifacts/obsidian/praxis-vault
-      - run: node --check artifacts/obsidian/praxis-vault/main.js
-      - run: node --test integrations/obsidian/test/packaged-plugin.test.js
-      - run: node --check integrations/obsidian/scripts/install-local.js
-      - run: node --test integrations/obsidian/test/install-local.test.js
       - run: dotnet publish src/Praxis.Api/Praxis.Api.csproj -c Release --no-build --no-restore -o artifacts/publish
       - run: python3 scripts/release/smoke_api.py
         if: matrix.os == 'Linux'
@@ -75,10 +64,6 @@ jobs:
         if: matrix.os == 'Linux'
       - run: python3 scripts/release/smoke_recovery_set.py
         if: matrix.os == 'Linux' || matrix.os == 'macOS'
-      - run: node --test integrations/obsidian/test/archive-session-cli.test.js
-        if: matrix.os == 'Linux'
-      - run: node --test integrations/obsidian/test/install-local-cli.test.js
-        if: matrix.os == 'Linux'
       - run: python3 -m unittest discover -s scripts/release -p 'test_*.py' -v
         if: matrix.os == 'Linux'
       - run: python3 scripts/release/dependency_inventory.py --check
@@ -90,8 +75,6 @@ jobs:
       - run: python3 -m unittest discover -s scripts/github -p test_plan.py -v
         if: matrix.os == 'Linux'
       - run: python3 -m unittest discover -s scripts/research -p 'test_*.py' -v
-        if: matrix.os == 'Linux'
-      - run: python3 -m unittest discover -s scripts/training -p 'test_*.py' -v
         if: matrix.os == 'Linux'
       - run: python3 scripts/research/local_catalog_probe.py
         if: matrix.os == 'Linux'

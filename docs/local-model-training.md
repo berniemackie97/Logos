@@ -1,5 +1,7 @@
 # Train a local Praxis adapter
 
+> **Status (2026-12-11):** Model-weight training is suspended for Logos, and the curator/training scripts referenced below were retired in the Wave B legacy retirement. This document is historical guidance, not a current workflow. Logos learning now means governed knowledge, memory and skill updates, not weight changes.
+
 Praxis owns the assistant identity. The selected model is an engine, visible in Chat. Model naming and ordinary identity replies do not require weight training. For facts that change, retrieval stays the source of truth: notes remain attributable, correctable, and removable.
 
 The shared behavior and specialist roles are specified in [the model-family contract](model-family-behavior.md). All owner-trained generative tracks start from candidate reduced-refusal foundations, with their capabilities and regressions evaluated rather than assumed.
