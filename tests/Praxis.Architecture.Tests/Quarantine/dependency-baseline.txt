@@ -6,10 +6,7 @@ src/Praxis.Application/Agents/Data/FinancialDocumentsDataset.cs -> Praxis.Applic
 src/Praxis.Application/Agents/Data/IDataset.cs -> Praxis.Application.Agents.AgentToolContext
 src/Praxis.Application/Agents/Data/RecordsDataset.cs -> Praxis.Application.Agents.AgentToolContext
 src/Praxis.Application/Agents/Data/TransactionsDataset.cs -> Praxis.Application.Agents.AgentToolContext
-src/Praxis.Application/Agents/Memory/AgentLearningReviewer.cs -> Praxis.Application.Agents.IAgentRunJournal
 src/Praxis.Application/Agents/Memory/AgentLearningReviewer.cs -> Praxis.Domain.Agents.AgentRoles
-src/Praxis.Application/Agents/Memory/AgentLearningReviewer.cs -> Praxis.Domain.Agents.ToolTiers
-src/Praxis.Application/Agents/Memory/ChatMemoryMaintenance.cs -> Praxis.Domain.Agents.ToolTiers
 src/Praxis.Application/Agents/Memory/OwnerCorrectionService.cs -> Praxis.Application.Agents.AgentToolContext
 src/Praxis.Application/Agents/Memory/OwnerCorrectionService.cs -> Praxis.Application.Agents.AgentToolOutput
 src/Praxis.Application/Agents/Memory/OwnerCorrectionService.cs -> Praxis.Application.Agents.AgentToolRegistry
@@ -23,7 +20,6 @@ src/Praxis.Application/Agents/Memory/OwnerCorrectionService.cs -> Praxis.Domain.
 src/Praxis.Application/Agents/Memory/OwnerCorrectionService.cs -> Praxis.Domain.Agents.AgentRequestFootprint
 src/Praxis.Application/Agents/Memory/OwnerCorrectionService.cs -> Praxis.Domain.Agents.AgentTurnUsage
 src/Praxis.Application/Agents/Memory/OwnerCorrectionService.cs -> Praxis.Domain.Agents.ToolTiers
-src/Praxis.Application/Agents/ProposalApplier.cs -> Praxis.Application.Agents.IAgentConversationRepository
 src/Praxis.Application/Agents/Skills/SkillOpenTool.cs -> Praxis.Application.Agents.AgentToolContext
 src/Praxis.Application/Agents/Skills/SkillOpenTool.cs -> Praxis.Application.Agents.AgentToolDefinition
 src/Praxis.Application/Agents/Skills/SkillOpenTool.cs -> Praxis.Application.Agents.AgentToolOutput
@@ -43,13 +39,11 @@ src/Praxis.Application/Agents/Skills/SkillSearchTool.cs -> Praxis.Domain.Agents.
 src/Praxis.Application/Agents/Tools/ArtifactCreateTool.cs -> Praxis.Application.Agents.AgentToolContext
 src/Praxis.Application/Agents/Tools/ArtifactCreateTool.cs -> Praxis.Application.Agents.AgentToolDefinition
 src/Praxis.Application/Agents/Tools/ArtifactCreateTool.cs -> Praxis.Application.Agents.AgentToolOutput
-src/Praxis.Application/Agents/Tools/ArtifactCreateTool.cs -> Praxis.Application.Agents.IAgentConversationRepository
 src/Praxis.Application/Agents/Tools/ArtifactCreateTool.cs -> Praxis.Application.Agents.IAgentTool
 src/Praxis.Application/Agents/Tools/ArtifactCreateTool.cs -> Praxis.Domain.Agents.ToolTiers
 src/Praxis.Application/Agents/Tools/ArtifactUpdateTool.cs -> Praxis.Application.Agents.AgentToolContext
 src/Praxis.Application/Agents/Tools/ArtifactUpdateTool.cs -> Praxis.Application.Agents.AgentToolDefinition
 src/Praxis.Application/Agents/Tools/ArtifactUpdateTool.cs -> Praxis.Application.Agents.AgentToolOutput
-src/Praxis.Application/Agents/Tools/ArtifactUpdateTool.cs -> Praxis.Application.Agents.IAgentConversationRepository
 src/Praxis.Application/Agents/Tools/ArtifactUpdateTool.cs -> Praxis.Application.Agents.IAgentTool
 src/Praxis.Application/Agents/Tools/ArtifactUpdateTool.cs -> Praxis.Domain.Agents.ToolTiers
 src/Praxis.Application/Agents/Tools/ComputeEvaluateTool.cs -> Praxis.Application.Agents.AgentToolContext
@@ -109,7 +103,6 @@ src/Praxis.Application/Agents/Tools/KnowledgeProjectTool.cs -> Praxis.Domain.Age
 src/Praxis.Application/Agents/Tools/KnowledgeProposeTool.cs -> Praxis.Application.Agents.AgentToolContext
 src/Praxis.Application/Agents/Tools/KnowledgeProposeTool.cs -> Praxis.Application.Agents.AgentToolDefinition
 src/Praxis.Application/Agents/Tools/KnowledgeProposeTool.cs -> Praxis.Application.Agents.AgentToolOutput
-src/Praxis.Application/Agents/Tools/KnowledgeProposeTool.cs -> Praxis.Application.Agents.IAgentConversationRepository
 src/Praxis.Application/Agents/Tools/KnowledgeProposeTool.cs -> Praxis.Application.Agents.IAgentTool
 src/Praxis.Application/Agents/Tools/KnowledgeProposeTool.cs -> Praxis.Domain.Agents.ToolTiers
 src/Praxis.Application/Agents/Tools/KnowledgeRelatedTool.cs -> Praxis.Application.Agents.AgentToolContext
@@ -144,19 +137,16 @@ src/Praxis.Application/Agents/Tools/MediaFindTool.cs -> Praxis.Domain.Agents.Too
 src/Praxis.Application/Agents/Tools/MemoryEditTool.cs -> Praxis.Application.Agents.AgentToolContext
 src/Praxis.Application/Agents/Tools/MemoryEditTool.cs -> Praxis.Application.Agents.AgentToolDefinition
 src/Praxis.Application/Agents/Tools/MemoryEditTool.cs -> Praxis.Application.Agents.AgentToolOutput
-src/Praxis.Application/Agents/Tools/MemoryEditTool.cs -> Praxis.Application.Agents.IAgentConversationRepository
 src/Praxis.Application/Agents/Tools/MemoryEditTool.cs -> Praxis.Application.Agents.IAgentTool
 src/Praxis.Application/Agents/Tools/MemoryEditTool.cs -> Praxis.Domain.Agents.ToolTiers
 src/Praxis.Application/Agents/Tools/MemoryRecallTool.cs -> Praxis.Application.Agents.AgentToolContext
 src/Praxis.Application/Agents/Tools/MemoryRecallTool.cs -> Praxis.Application.Agents.AgentToolDefinition
 src/Praxis.Application/Agents/Tools/MemoryRecallTool.cs -> Praxis.Application.Agents.AgentToolOutput
-src/Praxis.Application/Agents/Tools/MemoryRecallTool.cs -> Praxis.Application.Agents.IAgentConversationRepository
 src/Praxis.Application/Agents/Tools/MemoryRecallTool.cs -> Praxis.Application.Agents.IAgentTool
 src/Praxis.Application/Agents/Tools/MemoryRecallTool.cs -> Praxis.Domain.Agents.ToolTiers
 src/Praxis.Application/Agents/Tools/MemoryRememberTool.cs -> Praxis.Application.Agents.AgentToolContext
 src/Praxis.Application/Agents/Tools/MemoryRememberTool.cs -> Praxis.Application.Agents.AgentToolDefinition
 src/Praxis.Application/Agents/Tools/MemoryRememberTool.cs -> Praxis.Application.Agents.AgentToolOutput
-src/Praxis.Application/Agents/Tools/MemoryRememberTool.cs -> Praxis.Application.Agents.IAgentConversationRepository
 src/Praxis.Application/Agents/Tools/MemoryRememberTool.cs -> Praxis.Application.Agents.IAgentTool
 src/Praxis.Application/Agents/Tools/MemoryRememberTool.cs -> Praxis.Domain.Agents.ToolTiers
 src/Praxis.Application/Agents/Tools/SettingsProposeTool.cs -> Praxis.Application.Agents.AgentToolContext
@@ -181,7 +171,6 @@ src/Praxis.Application/Desktop/Actions/AgentActions.cs -> Praxis.Domain.Agents.A
 src/Praxis.Application/Desktop/Actions/AgentActions.cs -> Praxis.Domain.Agents.AgentCommandHistory
 src/Praxis.Application/Desktop/Actions/AgentActions.cs -> Praxis.Domain.Agents.AgentContextPreset
 src/Praxis.Application/Desktop/Actions/AgentActions.cs -> Praxis.Domain.Agents.AgentRunStatus
-src/Praxis.Application/Desktop/Actions/BrainWorkActions.cs -> Praxis.Application.Agents.IAgentRunJournal
 src/Praxis.Application/Desktop/Actions/CapabilityActions.cs -> Praxis.Application.Agents.Capabilities.CapabilityRequest
 src/Praxis.Application/Desktop/Actions/CapabilityActions.cs -> Praxis.Application.Agents.Capabilities.CapabilityService
 src/Praxis.Application/Desktop/Actions/ModelSetupActions.cs -> Praxis.Application.Agents.IAgentConversationRepository
@@ -211,7 +200,6 @@ src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.IAgentTool
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Runtime.AgentRuntime
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Tools.AgentDelegateTool
-src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Tools.SystemActionTools
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Tools.ToolExpandTool
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Infrastructure.Agents.Capabilities.InstalledProgramProbe
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Infrastructure.Agents.Capabilities.LocalCapabilityExecutor

@@ -2,16 +2,16 @@ using System.Text.Json;
 using Praxis.Application.Agents.Skills;
 using Praxis.Application.Agents.Tools;
 using Praxis.Application.Inference;
-using Praxis.Application.Models;
 using Praxis.Application.Policy;
 using Praxis.Application.Verification;
 using Praxis.Domain.Agents;
 using Praxis.Domain.Models;
+using Praxis.Domain.Policy;
 
 namespace Praxis.Application.Agents.Memory;
 
 /// <summary>Selective local retrospective review. Independently computed receipts can support a draft, never self-install it.</summary>
-public sealed class AgentLearningReviewer(IAgentRunJournal journal, ISettingsStore settings, IModelProfileRepository models,
+public sealed class AgentLearningReviewer(ILearningJournal journal, ISettingsStore settings, IModelProfileRepository models,
     IVerificationRepository providers, IChatModelConnector connector, SkillLibrary skills, PolicyService policy, TimeProvider clock, ModelActivity activity)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -38,7 +38,7 @@ public sealed class AgentLearningReviewer(IAgentRunJournal journal, ISettingsSto
         {
             return "off";
         }
-        if (!ToolTiers.Permits(policy.Current().ToolPermission, ToolTiers.Propose))
+        if (!ToolPermissions.CanPropose(policy.Current().ToolPermission))
         {
             return "permission_required";
         }
@@ -60,7 +60,7 @@ public sealed class AgentLearningReviewer(IAgentRunJournal journal, ISettingsSto
         LearningSettings configured = Settings;
         bool manual = settings.Read("learning_manual_requested") == "true";
         if (configured.Mode == LearningSettings.Off || configured.Mode == LearningSettings.Manual && !manual ||
-            !ToolTiers.Permits(policy.Current().ToolPermission, ToolTiers.Propose) || LocalProfile(configured) is not { } profile)
+            !ToolPermissions.CanPropose(policy.Current().ToolPermission) || LocalProfile(configured) is not { } profile)
         {
             return false;
         }
@@ -144,7 +144,7 @@ public sealed class AgentLearningReviewer(IAgentRunJournal journal, ISettingsSto
                 throw new ArgumentException("The draft contains unsupported sensitive content.");
             }
             if (Settings != configured || !journal.EvidenceCurrent(episode.RunId) ||
-                !ToolTiers.Permits(policy.Current().ToolPermission, ToolTiers.Propose))
+                !ToolPermissions.CanPropose(policy.Current().ToolPermission))
             {
                 journal.FinishLearning(episode.RunId, "invalidated", null, input, output, identity);
                 return true;

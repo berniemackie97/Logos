@@ -1,5 +1,7 @@
 # Train a local Praxis adapter
 
+> **Status (2026-12-11):** Model-weight training is suspended for Logos, and the curator/training scripts referenced below were retired in the Wave B legacy retirement. This document is historical guidance, not a current workflow. Logos learning now means governed knowledge, memory and skill updates, not weight changes.
+
 Praxis owns the assistant identity. The selected model is an engine, visible in Chat. Model naming and ordinary identity replies do not require weight training. For facts that change, retrieval stays the source of truth: notes remain attributable, correctable, and removable.
 
 The shared behavior and specialist roles are specified in [the model-family contract](model-family-behavior.md). All owner-trained generative tracks start from candidate reduced-refusal foundations, with their capabilities and regressions evaluated rather than assumed.
@@ -21,16 +23,4 @@ Example of an eligible synthetic training row:
 
 ## Praxis Chat G1 candidate staging (#483)
 
-The first importer is [scripts/training/curate_chat.py](../scripts/training/curate_chat.py). It admits only the Hugging Face-reviewed **safe** Tulu 3 Personas Parquet file at revision `76c414d` with SHA-256 `19a16c5f1649d367f69899b3cfadbbeb5ffef91f24e20c6617588bdd87cd3e60` (ODC-BY). It never clones repositories, runs dataset-supplied scripts or downloads other dataset files. [Source and file scan](https://huggingface.co/datasets/allenai/tulu-3-sft-personas-instruction-following/tree/main/data).
-
-Use a workspace outside the repository and watched intake folders. Parquet conversion requires `pyarrow` in the chosen Python environment:
-
-```bash
-python3 -m unittest discover -s scripts/training -p 'test_*.py'
-python3 scripts/training/curate_chat.py fetch --workspace "$PRAXIS_TRAINING_DATA"
-python3 scripts/training/curate_chat.py curate --workspace "$PRAXIS_TRAINING_DATA" --limit 2000
-```
-
-`raw/` contains the verified source; `candidates/` contains split conversation JSONL, a separate row-level provenance map and a digest manifest explicitly marked **unreviewed**. Repeating the same output name fails rather than overwriting. Selection is deterministic, but this first slice does not check near-duplicates, personally identifying content, model-specific token lengths, upstream authorizations beyond the declared dataset license, or factual correctness. Its small internal test split is **not** the independent golden evaluation gate (#311). No files are training-approved until quality, rights and leakage review; tool-convention conversion (Hermes), broader datasets and preference training are separate slices.
-
-No training or export of private data has been run. The next input is a reviewed example set and a held-out acceptance set, not a copy of the Inbox.
+Retired on 2026-12-11 with `scripts/training/`. The importer's source and its pinned dataset revision remain in Git history at `aa388407` (`scripts/training/curate_chat.py`). No training or export of private data was run.

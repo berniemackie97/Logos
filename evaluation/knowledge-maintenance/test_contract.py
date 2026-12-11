@@ -10,10 +10,10 @@ ROOT = Path(__file__).parent
 
 class ContractTests(unittest.TestCase):
     def test_seeds_have_disjoint_groups_and_unique_ids(self):
-        train = load_cases(ROOT / "cases/train.jsonl")
+        development = load_cases(ROOT / "cases/development.jsonl")
         evaluation = load_cases(ROOT / "cases/eval.jsonl")
-        self.assertFalse({case["group"] for case in train} & {case["group"] for case in evaluation})
-        self.assertFalse({case["id"] for case in train} & {case["id"] for case in evaluation})
+        self.assertFalse({case["group"] for case in development} & {case["group"] for case in evaluation})
+        self.assertFalse({case["id"] for case in development} & {case["id"] for case in evaluation})
 
     def test_gold_scores_perfectly(self):
         cases = load_cases(ROOT / "cases/eval.jsonl")

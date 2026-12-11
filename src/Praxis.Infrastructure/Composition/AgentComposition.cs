@@ -54,7 +54,7 @@ public static class AgentComposition
             new KnowledgeMaintenanceTool(catalog.Reconsolidation, catalog.Knowledge, catalog.AgentRuns),
             new KnowledgeProjectTool(catalog.Projects),
             new KnowledgeTimelineTool(catalog.Library, catalog.Sources, ledger, catalog.Understanding),
-            new KnowledgeProposeTool(catalog.Agents, new ProposalApplier(catalog.Knowledge, catalog.Policy, catalog.Agents)),
+            new KnowledgeProposeTool(catalog.Agents, catalog.Agents, new ProposalApplier(catalog.Knowledge, catalog.Policy, catalog.Agents)),
             new DataDescribeTool(datasets),
             new DataQueryTool(datasets),
             new ComputeEvaluateTool(),
@@ -69,7 +69,6 @@ public static class AgentComposition
             new SettingsReadTool(policy, catalog.Policy),
             new SettingsProposeTool(policy, clock),
             new AgentDelegateTool(tiers, catalog.Text, catalog.Sources),
-            .. SystemActionTools.All,
             .. (capabilities is null ? Array.Empty<IAgentTool>() : [new CapabilityRequestTool(capabilities), new CapabilityResultTool(capabilities), new ProgramDiscoveryTool(new InstalledProgramProbe())])
         ];
     }

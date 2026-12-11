@@ -1,12 +1,13 @@
+using Praxis.Application.Agents.Memory;
 using Praxis.Domain.Agents;
 
 namespace Praxis.Application.Agents;
 
 /// <summary>
-/// Owner-private agent state: backend profiles, conversations and messages, the tool-call audit,
-/// proposals, memories and authored artifacts.
+/// Owner-private chat state: backend profiles, conversations and messages and the tool-call audit.
+/// Memories, proposals and artifacts are retained knowledge with their own narrow stores.
 /// </summary>
-public interface IAgentConversationRepository
+public interface IAgentConversationRepository : IAgentMemoryStore, IAgentProposalStore, IArtifactStore
 {
     IReadOnlyList<AgentBackendProfile> ReadBackends();
 
@@ -36,37 +37,4 @@ public interface IAgentConversationRepository
     void RecordToolCall(AgentToolCallRecord record);
 
     IReadOnlyList<AgentToolCallRecord> ReadToolCalls(Guid conversationId, int limit);
-
-    AgentProposal AddProposal(Guid? conversationId, string kind, string payloadJson, string rationale, string status);
-
-    IReadOnlyList<AgentProposal> ReadProposals(string? status, int limit);
-
-    AgentProposal? ReadProposal(Guid proposalId);
-
-    bool SetProposalStatus(Guid proposalId, string expectedStatus, string status);
-
-    AgentMemory? ReadMemory(Guid memoryId) => null;
-
-    AgentMemory SaveOwnerCorrection(Guid conversationId, string statement, bool apply) => throw new NotSupportedException();
-
-    IReadOnlyList<AgentMemory> FindOwnerCorrections(string query, int limit) => [];
-
-    AgentMemory AddMemory(Guid? conversationId, string text, string status);
-
-    IReadOnlyList<AgentMemory> ReadMemories(string? status, string? search, int limit);
-
-    AgentMemory SaveNameCorrection(Guid conversationId, AgentNameCorrection correction, bool apply) =>
-        throw new NotSupportedException("Name corrections are not supported by this store.");
-
-    IReadOnlyList<AgentNameCorrection> ReadNameCorrections() => [];
-
-    bool EditMemory(Guid memoryId, string? replacement) => false;
-
-    bool SetMemoryStatus(Guid memoryId, string status);
-
-    void SaveArtifact(AgentArtifact artifact);
-
-    AgentArtifact? ReadArtifact(Guid artifactId);
-
-    IReadOnlyList<AgentArtifact> ReadArtifacts(int limit);
 }

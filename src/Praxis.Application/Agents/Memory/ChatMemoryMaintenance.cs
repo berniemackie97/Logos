@@ -1,11 +1,10 @@
 using System.Text.Json;
 using Praxis.Application.Agents.Tools;
 using Praxis.Application.Inference;
-using Praxis.Application.Models;
 using Praxis.Application.Policy;
 using Praxis.Application.Verification;
-using Praxis.Domain.Agents;
 using Praxis.Domain.Models;
+using Praxis.Domain.Policy;
 using Praxis.Domain.Verification;
 
 namespace Praxis.Application.Agents.Memory;
@@ -87,7 +86,7 @@ public sealed class ChatMemoryMaintenance(
     {
         foreach (var (owner, statement) in work.Dialogue)
         {
-            if (!owner || !ToolTiers.Permits(policy.Current().ToolPermission, ToolTiers.Write))
+            if (!owner || !ToolPermissions.CanWrite(policy.Current().ToolPermission))
             {
                 continue;
             }

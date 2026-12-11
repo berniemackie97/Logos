@@ -17,8 +17,8 @@ public static class ToolTiers
     public static bool Permits(string toolPermission, string tier) => tier switch
     {
         Read => true,
-        Propose => toolPermission is Policy.ToolPermissions.ProposeEdits or Policy.ToolPermissions.AllowEdits,
-        Write => toolPermission == Policy.ToolPermissions.AllowEdits,
+        Propose => Policy.ToolPermissions.CanPropose(toolPermission),
+        Write => Policy.ToolPermissions.CanWrite(toolPermission),
         _ => false
     };
 }

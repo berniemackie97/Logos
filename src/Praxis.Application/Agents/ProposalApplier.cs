@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Praxis.Application.Agents.Memory;
 using Praxis.Application.Knowledge;
 using Praxis.Application.Policy;
 using Praxis.Domain.Agents;
@@ -11,7 +12,7 @@ namespace Praxis.Application.Agents;
 /// Applies an accepted knowledge proposal through the same repositories the owner's UI uses.
 /// Source-category proposals change what may be disclosed, so only the owner can apply them.
 /// </summary>
-public sealed class ProposalApplier(IKnowledgeRepository knowledge, IPolicyRepository policy, IAgentConversationRepository? conversations = null)
+public sealed class ProposalApplier(IKnowledgeRepository knowledge, IPolicyRepository policy, IAgentMemoryStore? memories = null)
 {
     public KnowledgeSnapshot? Basis(Guid entityId, Func<Guid, bool> mayDisclose)
     {
@@ -37,7 +38,7 @@ public sealed class ProposalApplier(IKnowledgeRepository knowledge, IPolicyRepos
         return knowledge.ApplyCurrent(expected, () =>
         {
             if (payload.TryGetProperty("ownerCorrectionId", out JsonElement ownerId) &&
-                conversations?.ReadMemory(ownerId.GetGuid()) is not { Status: AgentMemory.Active or AgentMemory.Proposed })
+                memories?.ReadMemory(ownerId.GetGuid()) is not { Status: AgentMemory.Active or AgentMemory.Proposed })
             {
                 return false;
             }

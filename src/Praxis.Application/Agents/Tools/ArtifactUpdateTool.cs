@@ -4,7 +4,7 @@ using Praxis.Domain.Agents;
 namespace Praxis.Application.Agents.Tools;
 
 /// <summary>Writes a new revision of an existing artifact; earlier revisions stay recoverable. Requires allow_edits.</summary>
-public sealed class ArtifactUpdateTool(IArtifactWriter writer, IAgentConversationRepository repository, TimeProvider clock) : IAgentTool
+public sealed class ArtifactUpdateTool(IArtifactWriter writer, IArtifactStore repository, TimeProvider clock) : IAgentTool
 {
     public AgentToolDefinition Definition { get; } = new("artifact_update",
         "Replace the content of a document you created with artifact_create (a new revision is recorded; earlier ones remain). Requires the owner to allow edits.",
