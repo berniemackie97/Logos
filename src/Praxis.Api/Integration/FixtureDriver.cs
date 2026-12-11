@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Praxis.Application.Documents;
@@ -40,8 +39,8 @@ public static class FixtureDriver
             "grant" => await GrantAsync(fixture, clock, arguments),
             "ungrant" => new { removed = fixture.OpenGrants(clock).RemoveSource(Id(arguments, "grantId"), Id(arguments, "sourceId")) },
             "revoke-grant" => new { revoked = fixture.OpenGrants(clock).Revoke(Id(arguments, "grantId")) },
-            "start" => await StartAsync(fixture, cancellationToken),
-            "stop" => Stop(fixture),
+            "start" => await StartAsync(fixture, arguments, cancellationToken),
+            "stop" => Stop(fixture, arguments),
             _ => throw new ArgumentException("Unknown verb.")
         };
     }
@@ -78,85 +77,19 @@ public static class FixtureDriver
         return Task.CompletedTask;
     }
 
-    private static async Task<object> StartAsync(FixtureRoot fixture, CancellationToken cancellationToken)
+    private static async Task<object> StartAsync(FixtureRoot fixture, JsonElement arguments, CancellationToken cancellationToken) =>
+        new { discovery = await ListenerLifecycle.StartAsync(fixture, WaitFrom(arguments), cancellationToken) };
+
+    private static object Stop(FixtureRoot fixture, JsonElement arguments)
     {
-        string discovery = DiscoveryFile(fixture);
-        if (fixture.IsServed())
-        {
-            throw new InvalidOperationException("The listener is already running.");
-        }
-
-        // A record with no process holding the fixture was left by a crash.
-        File.Delete(discovery);
-
-        string assembly = typeof(FixtureDriver).Assembly.Location;
-        string host = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
-        ProcessStartInfo start = new(host)
-        {
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false
-        };
-        foreach (string argument in new[] { assembly, "integration", "serve", "--enable-component-listener", "--root", fixture.Path, "--discovery", discovery })
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        using Process process = Process.Start(start) ?? throw new InvalidOperationException("The listener did not start.");
-        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(Wait);
-        while (!File.Exists(discovery))
-        {
-            if (process.HasExited)
-            {
-                throw new InvalidOperationException("The listener exited while starting.");
-            }
-
-            await Task.Delay(100, timeout.Token);
-        }
-
-        return new { discovery = JsonSerializer.Deserialize<JsonElement>(await File.ReadAllTextAsync(discovery, timeout.Token)) };
-    }
-
-    private static object Stop(FixtureRoot fixture)
-    {
-        string discovery = DiscoveryFile(fixture);
-        if (File.Exists(discovery) && !fixture.IsServed())
-        {
-            // Nothing holds the fixture, so the record is stale and its process id may now belong to anything.
-            File.Delete(discovery);
-        }
-        else if (File.Exists(discovery))
-        {
-            JsonElement record = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(discovery));
-            int processId = record.GetProperty("processId").GetInt32();
-            DateTimeOffset startedAt = DateTimeOffset.Parse(record.GetProperty("startedAt").GetString()!, System.Globalization.CultureInfo.InvariantCulture);
-            try
-            {
-                using Process process = Process.GetProcessById(processId);
-                TimeSpan age = startedAt - process.StartTime.ToUniversalTime();
-                if (age < TimeSpan.FromSeconds(-1) || age > TimeSpan.FromMinutes(2))
-                {
-                    throw new InvalidOperationException("The discovery record does not match the process serving this fixture.");
-                }
-
-                process.Kill();
-                if (!process.WaitForExit(Wait))
-                {
-                    throw new TimeoutException("The listener did not stop.");
-                }
-            }
-            catch (ArgumentException)
-            {
-                // Already gone.
-            }
-
-            File.Delete(discovery);
-        }
-
+        ListenerLifecycle.Stop(fixture, WaitFrom(arguments));
         return new { stopped = true };
     }
+
+    /// <summary>How long start and stop wait; the protocol's optional <c>waitMilliseconds</c> shortens it for tests.</summary>
+    private static TimeSpan WaitFrom(JsonElement arguments) =>
+        arguments.TryGetProperty("waitMilliseconds", out JsonElement value) && value.TryGetInt32(out int milliseconds) && milliseconds is > 0 and <= 30_000
+            ? TimeSpan.FromMilliseconds(milliseconds) : Wait;
 
     internal static string DiscoveryFile(FixtureRoot fixture) => Path.Combine(fixture.IntegrationDirectory, "logos.json");
 

@@ -15,7 +15,7 @@ public static class IntegrationCommands
 {
     private const string Usage = """
         usage: integration fixture create <root>
-               integration serve --enable-component-listener --root <root> [--discovery <file>] [--port <n>]
+               integration serve --enable-component-listener --root <root> [--discovery <file>] [--port <n>] [--instance <32 hex>]
                integration grant review --root <root> --source <id> [--source <id>...]
                integration grant create --root <root> --expires-days <n> --source <id> [--source <id>...] --confirmation <code>
                integration grant list --root <root>
@@ -80,10 +80,25 @@ public static class IntegrationCommands
         }
 
         int port = options.TryGetValue("port", out List<string>? ports) ? int.Parse(ports.Single(), CultureInfo.InvariantCulture) : 0;
-        await using ComponentListener listener = await ComponentListener.StartAsync(root.Path, discovery, port, clock, cancellationToken);
-        Console.Out.WriteLine(JsonSerializer.Serialize(listener.Discovery, Wire.Json));
-        await listener.WaitForShutdownAsync(cancellationToken);
-        return 0;
+        string instance = options.TryGetValue("instance", out List<string>? named) && named.Count == 1 && ListenerLifecycle.IsInstance(named[0])
+            ? named[0] : ListenerLifecycle.NewInstance();
+        using CancellationTokenSource shutdown = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        ListenerLifecycle.Publish(root, instance, clock);
+        try
+        {
+            await using ComponentListener listener = await ComponentListener.StartAsync(root.Path, discovery, port, clock, shutdown.Token);
+            Console.Out.WriteLine(JsonSerializer.Serialize(listener.Discovery, Wire.Json));
+            Task watcher = ListenerLifecycle.WatchForStopAsync(root, instance, shutdown.Token);
+            Task stopped = listener.WaitForShutdownAsync(shutdown.Token);
+            await Task.WhenAny(watcher, stopped);
+            await shutdown.CancelAsync();
+            await Task.WhenAll(watcher, stopped);
+            return 0;
+        }
+        finally
+        {
+            ListenerLifecycle.Retire(root, instance);
+        }
     }
 
     private static async Task<int> GrantAsync(string verb, Dictionary<string, List<string>> options, TimeProvider clock)
