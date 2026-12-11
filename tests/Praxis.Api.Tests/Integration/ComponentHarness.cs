@@ -146,6 +146,9 @@ internal sealed class ComponentHarness : IAsyncDisposable
     internal Task<HttpResponseMessage> Post(string path, object body, string? token = null, Action<HttpRequestMessage>? adjust = null) =>
         Send(HttpMethod.Post, path, token, JsonContent.Create(body), adjust);
 
+    internal Task<HttpResponseMessage> PostContent(string path, HttpContent content) =>
+        Send(HttpMethod.Post, path, null, content, null);
+
     internal Task<HttpResponseMessage> Get(string path, string? token = null, Action<HttpRequestMessage>? adjust = null) =>
         Send(HttpMethod.Get, path, token, null, adjust);
 

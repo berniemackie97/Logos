@@ -14,14 +14,10 @@ namespace Praxis.Api.Integration;
 public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog catalog, TimeProvider clock)
 {
     private const int ConcurrentRequestsPerGrant = 8;
-    private const int ConcurrentUnauthenticated = 8;
-    private const int FailedCredentialsPerMinute = 10;
     private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(30);
 
     private readonly ConcurrentDictionary<Guid, int> active = new();
-    private readonly Queue<DateTimeOffset> failures = new();
-    private readonly Lock failureGate = new();
-    private int unauthenticated;
+    private readonly UnauthenticatedLimiter limiter = new(clock);
     private string? host;
 
     /// <summary>The exact Host value requests must carry, known once the port is bound.</summary>
@@ -111,9 +107,8 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
 
     private async Task<object> UnauthenticatedAsync(Guid requestId, string capability, Func<Task<(Guid GrantId, object Response)>> work)
     {
-        if (TooManyFailures() || Interlocked.Increment(ref unauthenticated) > ConcurrentUnauthenticated)
+        if (!limiter.TryEnter())
         {
-            Interlocked.Decrement(ref unauthenticated);
             throw Refusal.RateLimited();
         }
 
@@ -125,13 +120,13 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
         }
         catch (Refusal refusal)
         {
-            RecordFailure();
+            limiter.RecordFailure();
             grants.Audit(null, capability, refusal.Code, requestId);
             throw;
         }
         finally
         {
-            Interlocked.Decrement(ref unauthenticated);
+            limiter.Leave();
         }
     }
 
@@ -186,26 +181,5 @@ public sealed class ComponentRequests(ComponentGrantStore grants, SqliteCatalog 
         }
 
         return await JsonSerializer.DeserializeAsync<T>(request.Body, Wire.Json, cancellationToken) ?? throw Refusal.InvalidRequest();
-    }
-
-    private bool TooManyFailures()
-    {
-        lock (failureGate)
-        {
-            while (failures.TryPeek(out DateTimeOffset oldest) && clock.GetUtcNow() - oldest > TimeSpan.FromMinutes(1))
-            {
-                failures.Dequeue();
-            }
-
-            return failures.Count >= FailedCredentialsPerMinute;
-        }
-    }
-
-    private void RecordFailure()
-    {
-        lock (failureGate)
-        {
-            failures.Enqueue(clock.GetUtcNow());
-        }
     }
 }
