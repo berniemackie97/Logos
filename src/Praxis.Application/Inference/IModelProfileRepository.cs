@@ -1,8 +1,8 @@
 using Praxis.Domain.Models;
 
-namespace Praxis.Application.Models;
+namespace Praxis.Application.Inference;
 
-/// <summary>The owner's model choices, kept in the private catalog so they travel with backups.</summary>
+/// <summary>The local models the owner chose for knowledge processing, kept in the catalog so they travel with backups.</summary>
 public interface IModelProfileRepository
 {
     ModelProfile? Get(string role);

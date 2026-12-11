@@ -110,8 +110,11 @@ internal static class WorkerServiceRegistration
         services.AddSingleton<AgentLearningReviewer>();
         services.AddSingleton<IAgentRecallJournal>(provider => provider.GetRequiredService<SqliteCatalog>().AgentRecalls);
         services.AddSingleton<IAgentRunJournal>(provider => provider.GetRequiredService<SqliteCatalog>().AgentRuns);
+        services.AddSingleton<ILearningJournal>(provider => provider.GetRequiredService<SqliteCatalog>().AgentRuns);
         services.AddSingleton<IProcessingControls>(provider => provider.GetRequiredService<SqliteCatalog>().ProcessingControls);
         services.AddSingleton<IAgentConversationRepository>(provider => provider.GetRequiredService<SqliteCatalog>().Agents);
+        services.AddSingleton<IAgentMemoryStore>(provider => provider.GetRequiredService<SqliteCatalog>().Agents);
+        services.AddSingleton<IAgentProposalStore>(provider => provider.GetRequiredService<SqliteCatalog>().Agents);
         services.AddSingleton(_ => new SessionSecretStore(new KeychainSecretStore()));
         services.AddSingleton<ISecretStore>(provider => provider.GetRequiredService<SessionSecretStore>());
         services.AddSingleton(_ => new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(5) });
@@ -130,7 +133,7 @@ internal static class WorkerServiceRegistration
             provider.GetRequiredService<IAgentBackendFactory>(), provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<SkillLibrary>()));
         services.AddSingleton<AgentRunCoordinator>();
-        services.AddSingleton(provider => new ProposalApplier(provider.GetRequiredService<IKnowledgeRepository>(), provider.GetRequiredService<IPolicyRepository>(), provider.GetRequiredService<IAgentConversationRepository>()));
+        services.AddSingleton(provider => new ProposalApplier(provider.GetRequiredService<IKnowledgeRepository>(), provider.GetRequiredService<IPolicyRepository>(), provider.GetRequiredService<IAgentMemoryStore>()));
 
         services.AddSingleton(provider => new WatchedFolderIntakeGroup(
             provider.GetRequiredService<ISourceRepository>(), provider.GetRequiredService<IOriginalStore>(), options.DataRoot,
@@ -161,6 +164,7 @@ internal static class WorkerServiceRegistration
         services.AddSingleton<IDesktopActionGroup, UnderstandingActions>();
         services.AddSingleton<IDesktopActionGroup, PolicyActions>();
         services.AddSingleton<IDesktopActionGroup, AgentActions>();
+        services.AddSingleton<IDesktopActionGroup, MemoryReviewActions>();
         services.AddSingleton<IDesktopActionGroup, SkillActions>();
         services.AddSingleton<IDesktopActionGroup, CapabilityActions>();
         services.AddSingleton<IDesktopActionGroup, ActivityActions>();

@@ -51,7 +51,7 @@ public sealed partial class GraphProjectionTests
         var applier = new Praxis.Application.Agents.ProposalApplier(catalog.Knowledge, catalog.Policy, catalog.Agents);
         var context = new AgentToolContext(chat, "local", true, ToolPermissions.ProposeEdits, _ => true, OwnerCorrectionId: memory.MemoryId);
         using var args = System.Text.Json.JsonDocument.Parse($$"""{"kind":"entity_type","entityId":"{{entity}}","entityType":"technology","rationale":"Owner correction."}""");
-        await new KnowledgeProposeTool(catalog.Agents, applier).InvokeAsync(args.RootElement, context, CancellationToken.None);
+        await new KnowledgeProposeTool(catalog.Agents, catalog.Agents, applier).InvokeAsync(args.RootElement, context, CancellationToken.None);
         AgentProposal pending = Assert.Single(catalog.Agents.ReadProposals(AgentProposal.Pending, 10));
         Assert.True(catalog.Agents.SetMemoryStatus(memory.MemoryId, AgentMemory.Rejected));
         Assert.False(applier.Apply(pending)); Assert.Equal(before, catalog.Knowledge.GetEntity(entity)!.Summary.EntityType);
@@ -69,7 +69,7 @@ public sealed partial class GraphProjectionTests
         Assert.True(catalog.Knowledge.SetType(id, "organization"));
         AgentToolContext context = new(chat, "local", true, ToolPermissions.AllowEdits, _ => true, ExpectedKnowledge: new Dictionary<Guid, KnowledgeSnapshot> { [id] = expected });
         using var args = System.Text.Json.JsonDocument.Parse($$"""{"kind":"entity_type","entityId":"{{id}}","entityType":"technology","rationale":"Stale mapping."}""");
-        var result = await new KnowledgeProposeTool(catalog.Agents, new Praxis.Application.Agents.ProposalApplier(catalog.Knowledge, catalog.Policy)).InvokeAsync(args.RootElement, context, CancellationToken.None);
+        var result = await new KnowledgeProposeTool(catalog.Agents, catalog.Agents, new Praxis.Application.Agents.ProposalApplier(catalog.Knowledge, catalog.Policy)).InvokeAsync(args.RootElement, context, CancellationToken.None);
         Assert.Contains("evidence_changed", result.Content, StringComparison.Ordinal);
         Assert.Equal("organization", catalog.Knowledge.GetEntity(id)!.Summary.EntityType);
         Assert.Empty(catalog.Agents.ReadProposals(null, 10));

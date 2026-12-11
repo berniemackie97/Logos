@@ -1,10 +1,11 @@
 using System.Text.Json;
+using Praxis.Application.Agents.Memory;
 using Praxis.Domain.Agents;
 
 namespace Praxis.Application.Agents.Tools;
 
 /// <summary>Records a preference or standing fact the owner stated; active at once only with allow_edits, otherwise proposed.</summary>
-public sealed class MemoryRememberTool(IAgentConversationRepository repository) : IAgentTool
+public sealed class MemoryRememberTool(IAgentMemoryStore repository) : IAgentTool
 {
     public AgentToolDefinition Definition { get; } = new("memory_remember",
         "Remember a durable preference or fact the owner explicitly stated (one short sentence). Never store secrets, credentials or account numbers. Becomes active immediately only if the owner allows edits; otherwise it awaits review.",

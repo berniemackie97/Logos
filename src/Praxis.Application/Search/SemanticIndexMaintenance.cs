@@ -1,5 +1,4 @@
 using Praxis.Application.Inference;
-using Praxis.Application.Models;
 using Praxis.Application.Policy;
 using Praxis.Domain.Models;
 using Praxis.Domain.Search;

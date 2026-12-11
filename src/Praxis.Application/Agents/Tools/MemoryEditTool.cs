@@ -6,7 +6,7 @@ using Praxis.Domain.Verification;
 namespace Praxis.Application.Agents.Tools;
 
 /// <summary>Local note maintenance with an explicit owner request and a checked source revision.</summary>
-public sealed class MemoryEditTool(IChatMemoryNotes notes, IChatMemoryStore store, IAgentConversationRepository legacy) : IAgentTool
+public sealed class MemoryEditTool(IChatMemoryNotes notes, IChatMemoryStore store, IAgentMemoryStore legacy) : IAgentTool
 {
     public const string ToolName = "memory_edit";
 

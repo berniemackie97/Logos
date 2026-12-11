@@ -10,11 +10,11 @@ namespace Praxis.Application.Desktop.Actions;
 
 /// <summary>
 /// First-party chat: configure backends, start conversations, send messages (run in the
-/// background; poll <c>agentRun</c> for events and the reply), cancel, and review the agent's
-/// proposals and memories. Reachable only through the owner's private pipe.
+/// background; poll <c>agentRun</c> for events and the reply) and cancel. Reachable only through
+/// the owner's private pipe.
 /// </summary>
 public sealed class AgentActions(
-    IAgentConversationRepository repository, AgentRunCoordinator runs, ProposalApplier proposals, SessionSecretStore secrets, ModelSetup? setup = null,
+    IAgentConversationRepository repository, AgentRunCoordinator runs, SessionSecretStore secrets, ModelSetup? setup = null,
     IChatMemoryStore? memory = null, IAgentRecallJournal? recalls = null, IAgentRunJournal? work = null, PolicyService? policy = null)
     : IDesktopActionGroup
 {
@@ -77,35 +77,6 @@ public sealed class AgentActions(
             fields.RequireString("message", 32_000), fields.OptionalBoolean("useTools") ?? true))),
         DesktopAction.Of("agentRun", fields => runs.Status(fields.RequireGuid("runId"), fields.IntegerOrDefault("after", 0, 0, int.MaxValue))
                                                ?? throw new ArgumentException("Unknown run.")),
-        DesktopAction.Of("agentCancel", fields => new ChangedResponse(runs.Cancel(fields.RequireGuid("runId")))),
-        DesktopAction.Of("agentProposals", fields => new AgentProposalsResponse(repository.ReadProposals(
-            fields.OptionalText("status", 16, "The status field is invalid.") ?? AgentProposal.Pending, fields.IntegerOrDefault("limit", 100, 1, 500)))),
-        DesktopAction.Of("agentProposalResolve", fields =>
-        {
-            AgentProposal proposal = repository.ReadProposal(fields.RequireGuid("proposalId")) ?? throw new ArgumentException("Unknown proposal.");
-            bool accept = fields.RequireBoolean("accept");
-            if (!repository.SetProposalStatus(proposal.ProposalId, AgentProposal.Pending, accept ? AgentProposal.Applied : AgentProposal.Rejected))
-            {
-                return new ChangedResponse(false);
-            }
-
-            bool applied = !accept;
-            try
-            {
-                applied = !accept || proposals.Apply(proposal);
-                return new ChangedResponse(applied);
-            }
-            finally
-            {
-                if (!applied)
-                {
-                    repository.SetProposalStatus(proposal.ProposalId, AgentProposal.Applied, AgentProposal.Pending);
-                }
-            }
-        }),
-        DesktopAction.Of("agentMemories", fields => new AgentMemoriesResponse(repository.ReadMemories(
-            fields.OptionalText("status", 16, "The status field is invalid."), null, fields.IntegerOrDefault("limit", 100, 1, 500)))),
-        DesktopAction.Of("agentMemoryResolve", fields => new ChangedResponse(repository.SetMemoryStatus(fields.RequireGuid("memoryId"),
-            fields.RequireBoolean("accept") ? AgentMemory.Active : AgentMemory.Rejected)))
+        DesktopAction.Of("agentCancel", fields => new ChangedResponse(runs.Cancel(fields.RequireGuid("runId"))))
     ];
 }
