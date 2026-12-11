@@ -1,12 +1,11 @@
 using System.Text;
-using Praxis.Application.Agents.Capabilities;
 using Praxis.Application.Agents.Runtime;
 using Praxis.Application.Desktop;
 
 namespace Praxis.Worker.Desktop;
 
 /// <summary>Serves the desktop protocol over the parent process's stdin and stdout pipes until EOF or a stop request.</summary>
-internal sealed class DesktopStdioSession(DesktopProtocol protocol, AgentRunCoordinator runs, CapabilityService capabilities)
+internal sealed class DesktopStdioSession(DesktopProtocol protocol, AgentRunCoordinator runs)
 {
     internal async Task RunAsync(CancellationToken cancellationToken)
     {
@@ -32,7 +31,7 @@ internal sealed class DesktopStdioSession(DesktopProtocol protocol, AgentRunCoor
         }
         finally
         {
-            await Task.WhenAll(runs.StopAsync(), capabilities.StopAsync());
+            await runs.StopAsync();
         }
     }
 }

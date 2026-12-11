@@ -1,5 +1,4 @@
 using Praxis.Application.Agents;
-using Praxis.Application.Agents.Capabilities;
 using Praxis.Application.Agents.Data;
 using Praxis.Application.Agents.Memory;
 using Praxis.Application.Agents.Runtime;
@@ -13,7 +12,6 @@ using Praxis.Application.Policy;
 using Praxis.Application.Search;
 using Praxis.Application.Verification;
 using Praxis.Infrastructure.Agents;
-using Praxis.Infrastructure.Agents.Capabilities;
 using Praxis.Infrastructure.Documents;
 using Praxis.Infrastructure.Persistence;
 
@@ -24,17 +22,13 @@ public static class AgentComposition
 {
     public static SkillLibrary Skills(SqliteCatalog catalog) => new(BundledSkills.Documents, catalog.Skills, new YamlSkillDocumentParser());
 
-    public static CapabilityService Capabilities(SqliteCatalog catalog) => new(catalog.Capabilities, new LocalCapabilityExecutor());
-
     public static IReadOnlyList<IAgentTool> Tools(
         SqliteCatalog catalog, IEmbeddingModelConnector embeddings, IArtifactWriter artifacts, IVerifierModelFactory models, TimeProvider clock,
-        ISavedLinkWriter? links = null, IChatMemoryNotes? memoryNotes = null, SkillLibrary? skills = null,
-        CapabilityService? capabilities = null)
+        ISavedLinkWriter? links = null, IChatMemoryNotes? memoryNotes = null, SkillLibrary? skills = null)
     {
         FinancialLedger ledger = new(catalog.Finance);
         PolicyService policy = new(catalog.Policy);
         IDataset[] datasets = [new TransactionsDataset(ledger), new AccountsDataset(ledger), new FinancialDocumentsDataset(ledger), new RecordsDataset(catalog.Understanding)];
-        TieredModels tiers = new(catalog.Policy, catalog.Verification, models, new DisclosureGate(catalog.Policy, clock), clock, CatalogProcessing.Activity);
         PdfPigTextReader pdf = new();
         MediaMoments moments = new(catalog.Text, new MediaEvidence(catalog.Sources, catalog.Search, catalog.Text, catalog.Originals, catalog.Collections));
         KnowledgeRetriever retriever = new(catalog.Search, catalog.Embeddings, catalog.Models, embeddings);
@@ -68,8 +62,6 @@ public static class AgentComposition
             new IntakeReprocessTool(catalog.Processing),
             new SettingsReadTool(policy, catalog.Policy),
             new SettingsProposeTool(policy, clock),
-            new AgentDelegateTool(tiers, catalog.Text, catalog.Sources),
-            .. (capabilities is null ? Array.Empty<IAgentTool>() : [new CapabilityRequestTool(capabilities), new CapabilityResultTool(capabilities), new ProgramDiscoveryTool(new InstalledProgramProbe())])
         ];
     }
 

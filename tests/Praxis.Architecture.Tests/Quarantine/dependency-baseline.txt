@@ -171,8 +171,6 @@ src/Praxis.Application/Desktop/Actions/AgentActions.cs -> Praxis.Domain.Agents.A
 src/Praxis.Application/Desktop/Actions/AgentActions.cs -> Praxis.Domain.Agents.AgentCommandHistory
 src/Praxis.Application/Desktop/Actions/AgentActions.cs -> Praxis.Domain.Agents.AgentContextPreset
 src/Praxis.Application/Desktop/Actions/AgentActions.cs -> Praxis.Domain.Agents.AgentRunStatus
-src/Praxis.Application/Desktop/Actions/CapabilityActions.cs -> Praxis.Application.Agents.Capabilities.CapabilityRequest
-src/Praxis.Application/Desktop/Actions/CapabilityActions.cs -> Praxis.Application.Agents.Capabilities.CapabilityService
 src/Praxis.Application/Desktop/Actions/ModelSetupActions.cs -> Praxis.Application.Agents.IAgentConversationRepository
 src/Praxis.Application/Desktop/Actions/ModelSetupActions.cs -> Praxis.Application.Models.IModelToolDetector
 src/Praxis.Application/Desktop/Actions/ModelSetupActions.cs -> Praxis.Application.Models.MachinePlan
@@ -192,17 +190,10 @@ src/Praxis.Domain/Agents/AgentMessage.cs -> Praxis.Domain.Agents.AgentRoles
 src/Praxis.Domain/Agents/AgentReply.cs -> Praxis.Domain.Agents.AgentCommandReceipt
 src/Praxis.Domain/Agents/AgentReply.cs -> Praxis.Domain.Agents.AgentTurnUsage
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.AgentToolRegistry
-src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Capabilities.CapabilityRequestTool
-src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Capabilities.CapabilityResultTool
-src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Capabilities.CapabilityService
-src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Capabilities.ProgramDiscoveryTool
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.IAgentBackendFactory
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.IAgentTool
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Runtime.AgentRuntime
-src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Tools.AgentDelegateTool
 src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Application.Agents.Tools.ToolExpandTool
-src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Infrastructure.Agents.Capabilities.InstalledProgramProbe
-src/Praxis.Infrastructure/Composition/AgentComposition.cs -> Praxis.Infrastructure.Agents.Capabilities.LocalCapabilityExecutor
 src/Praxis.Infrastructure/Inference/VerificationModelFactory.cs -> Praxis.Infrastructure.Inference.ModelToolDetector
 src/Praxis.Infrastructure/Inference/VerificationModelFactory.cs -> Praxis.Infrastructure.Inference.Subscription.ClaudeCodeChatModel
 src/Praxis.Infrastructure/Inference/VerificationModelFactory.cs -> Praxis.Infrastructure.Inference.Subscription.CodexChatModel
@@ -218,10 +209,6 @@ src/Praxis.Infrastructure/Persistence/Agents/SqliteAgentRunJournal.cs -> Praxis.
 src/Praxis.Infrastructure/Persistence/Agents/SqliteAgentRunJournal.cs -> Praxis.Domain.Agents.AgentCommandReceipt
 src/Praxis.Infrastructure/Persistence/Agents/SqliteAgentRunJournal.cs -> Praxis.Domain.Agents.AgentRunEvent
 src/Praxis.Infrastructure/Persistence/Agents/SqliteAgentRunJournal.cs -> Praxis.Domain.Agents.AgentRunStatus
-src/Praxis.Infrastructure/Persistence/Agents/SqliteCapabilityJournal.cs -> Praxis.Application.Agents.Capabilities.CapabilityExecution
-src/Praxis.Infrastructure/Persistence/Agents/SqliteCapabilityJournal.cs -> Praxis.Application.Agents.Capabilities.CapabilityRequest
-src/Praxis.Infrastructure/Persistence/Agents/SqliteCapabilityJournal.cs -> Praxis.Application.Agents.Capabilities.ICapabilityJournal
-src/Praxis.Worker/Composition/WorkerServiceRegistration.cs -> Praxis.Application.Agents.Capabilities.CapabilityService
 src/Praxis.Worker/Composition/WorkerServiceRegistration.cs -> Praxis.Application.Agents.IAgentBackendFactory
 src/Praxis.Worker/Composition/WorkerServiceRegistration.cs -> Praxis.Application.Agents.IAgentConversationRepository
 src/Praxis.Worker/Composition/WorkerServiceRegistration.cs -> Praxis.Application.Agents.IAgentRecallJournal
@@ -237,7 +224,6 @@ src/Praxis.Worker/Composition/WorkerServiceRegistration.cs -> Praxis.Infrastruct
 src/Praxis.Worker/Composition/WorkerServiceRegistration.cs -> Praxis.Infrastructure.Agents.AgentRelayCommand
 src/Praxis.Worker/Composition/WorkerServiceRegistration.cs -> Praxis.Infrastructure.Agents.KeychainSecretStore
 src/Praxis.Worker/Composition/WorkerServiceRegistration.cs -> Praxis.Infrastructure.Inference.ModelToolDetector
-src/Praxis.Worker/Desktop/DesktopStdioSession.cs -> Praxis.Application.Agents.Capabilities.CapabilityService
 src/Praxis.Worker/Desktop/DesktopStdioSession.cs -> Praxis.Application.Agents.Runtime.AgentRunCoordinator
 src/Praxis.Worker/Hosting/AgentMaintenanceService.cs -> Praxis.Application.Agents.IAgentConversationRepository
 src/Praxis.Worker/Hosting/AgentMaintenanceService.cs -> Praxis.Application.Agents.Runtime.AgentRunCoordinator

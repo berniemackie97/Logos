@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Praxis.Application.Activity;
 using Praxis.Application.Agents;
-using Praxis.Application.Agents.Capabilities;
 using Praxis.Application.Agents.Memory;
 using Praxis.Application.Agents.Runtime;
 using Praxis.Application.Agents.Skills;
@@ -123,13 +122,12 @@ internal static class WorkerServiceRegistration
         services.AddSingleton<IArtifactWriter>(provider => new ArtifactWriter(provider.GetRequiredService<IOriginalStore>(), options.DataRoot, options.PrimaryIntakeRoot, RequirePrimaryInbox(provider)));
         services.AddSingleton<IAgentBackendFactory>(provider => new AgentBackendFactory(provider.GetRequiredService<HttpClient>(),
             provider.GetRequiredService<ISecretStore>(), RelayCommand(), Path.GetTempPath()));
-        services.AddSingleton(provider => AgentComposition.Capabilities(provider.GetRequiredService<SqliteCatalog>()));
         services.AddSingleton(provider => AgentComposition.Skills(provider.GetRequiredService<SqliteCatalog>()));
         services.AddSingleton(provider => AgentComposition.Runtime(provider.GetRequiredService<SqliteCatalog>(),
             AgentComposition.Tools(provider.GetRequiredService<SqliteCatalog>(), provider.GetRequiredService<IEmbeddingModelConnector>(),
                 provider.GetRequiredService<IArtifactWriter>(), provider.GetRequiredService<IVerifierModelFactory>(), provider.GetRequiredService<TimeProvider>(),
                 provider.GetRequiredService<ISavedLinkWriter>(), provider.GetRequiredService<IChatMemoryNotes>(),
-                provider.GetRequiredService<SkillLibrary>(), provider.GetRequiredService<CapabilityService>()),
+                provider.GetRequiredService<SkillLibrary>()),
             provider.GetRequiredService<IAgentBackendFactory>(), provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<SkillLibrary>()));
         services.AddSingleton<AgentRunCoordinator>();
@@ -166,7 +164,6 @@ internal static class WorkerServiceRegistration
         services.AddSingleton<IDesktopActionGroup, AgentActions>();
         services.AddSingleton<IDesktopActionGroup, MemoryReviewActions>();
         services.AddSingleton<IDesktopActionGroup, SkillActions>();
-        services.AddSingleton<IDesktopActionGroup, CapabilityActions>();
         services.AddSingleton<IDesktopActionGroup, ActivityActions>();
         services.AddSingleton<IDesktopActionGroup, BrainWorkActions>();
         services.AddSingleton<DesktopProtocol>();
