@@ -31,7 +31,7 @@ public sealed class WatchedFolderIntake
     private int watcherFaulted;
     private bool rootWasOffline;
     private int requiresApproval;
-    private long approvedCreationTicks;
+    private string? approvedIdentity;
     private DateTimeOffset retryWatcherAfter;
 
     public WatchedFolderIntake(ISourceRepository sources, IOriginalStore originals, string catalogDirectory, string intakeDirectory, TimeSpan? quietPeriod = null, TimeSpan? rescanInterval = null, Action<string>? status = null, Action? onCaptured = null, SemaphoreSlim? sharedScanLock = null, TimeProvider? clock = null, Action<string>? onStateTransition = null, bool requireInitialApproval = false)
@@ -68,7 +68,7 @@ public sealed class WatchedFolderIntake
         }
         else
         {
-            approvedCreationTicks = Directory.Exists(root) ? Directory.GetCreationTimeUtc(root).Ticks : 0;
+            approvedIdentity = DirectoryIdentity.TryRead(root);
         }
         this.sharedScanLock = sharedScanLock;
         report = status ?? (_ => { });
@@ -86,7 +86,7 @@ public sealed class WatchedFolderIntake
     public bool IsApprovedAndAvailable =>
         Volatile.Read(ref requiresApproval) == 0 && Directory.Exists(root) &&
         (File.GetAttributes(root) & FileAttributes.ReparsePoint) == 0 &&
-        Interlocked.Read(ref approvedCreationTicks) == Directory.GetCreationTimeUtc(root).Ticks;
+        Volatile.Read(ref approvedIdentity) is { } approved && approved == DirectoryIdentity.TryRead(root);
 
     public IntakeStatus ApproveRoot(string selectedPath)
     {
@@ -98,7 +98,7 @@ public sealed class WatchedFolderIntake
             throw new ArgumentException("Reapproval requires selecting the same existing, non-linked folder.", nameof(selectedPath));
         }
 
-        Interlocked.Exchange(ref approvedCreationTicks, Directory.GetCreationTimeUtc(root).Ticks);
+        Volatile.Write(ref approvedIdentity, DirectoryIdentity.TryRead(root));
         Interlocked.Exchange(ref requiresApproval, 0);
         renames.Clear();
         reconciler.InvalidateAll();
@@ -273,8 +273,8 @@ public sealed class WatchedFolderIntake
             reconciler.InvalidateAll();
         }
 
-        long previousBirth = Interlocked.Read(ref approvedCreationTicks);
-        if (previousBirth != 0 && Directory.GetCreationTimeUtc(root).Ticks != previousBirth)
+        string? approved = Volatile.Read(ref approvedIdentity);
+        if (approved is not null && approved != DirectoryIdentity.TryRead(root))
         {
             Interlocked.Exchange(ref requiresApproval, 1);
         }
