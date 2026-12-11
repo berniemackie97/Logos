@@ -58,8 +58,14 @@ public sealed class SeparateProcessTests
         string discovery = Path.Combine(harness.Root.IntegrationDirectory, "logos.json");
 
         // A crash left a record naming a process that is not serving this fixture: this very test process.
-        string stale = JsonSerializer.Serialize(new { address = "127.0.0.1", port = 1, contracts = new[] { "knowledge/1.0" },
-            processId = Environment.ProcessId, startedAt = "2020-01-01T00:00:00.0000000Z" });
+        string stale = JsonSerializer.Serialize(new
+        {
+            address = "127.0.0.1",
+            port = 1,
+            contracts = new[] { "knowledge/1.0" },
+            processId = Environment.ProcessId,
+            startedAt = "2020-01-01T00:00:00.0000000Z"
+        });
         await File.WriteAllTextAsync(discovery, stale);
         Assert.False(harness.Root.IsServed());
 
