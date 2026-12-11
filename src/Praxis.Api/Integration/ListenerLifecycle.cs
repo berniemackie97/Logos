@@ -89,10 +89,12 @@ internal static class ListenerLifecycle
     {
         try
         {
+            // A record that is linked, shared or not the user's own was not written by a listener of this fixture.
+            Praxis.Infrastructure.FileSystem.PrivateDirectory.RequireFile(RecordPath(root));
             Record? record = JsonSerializer.Deserialize<Record>(File.ReadAllText(RecordPath(root)), Wire.Json);
             return record is not null && IsInstance(record.Instance) && record.Root == root.Path ? record : null;
         }
-        catch (Exception exception) when (exception is IOException or JsonException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is IOException or JsonException or UnauthorizedAccessException or InvalidDataException)
         {
             return null;
         }

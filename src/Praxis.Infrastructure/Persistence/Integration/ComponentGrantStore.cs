@@ -83,6 +83,7 @@ public sealed partial class ComponentGrantStore
             throw new InvalidOperationException("There is no grant store here.");
         }
 
+        PrivateDirectory.RequireDatabase(path);
         ComponentGrantStore store = new(path, clock);
         using SqliteConnection connection = store.Connect();
         using SqliteCommand command = connection.CreateCommand(

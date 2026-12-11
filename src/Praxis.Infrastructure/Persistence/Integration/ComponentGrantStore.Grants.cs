@@ -9,7 +9,14 @@ public sealed partial class ComponentGrantStore
     private static readonly TimeSpan MaximumGrantLifetime = TimeSpan.FromDays(90);
 
     /// <summary>Creates a grant over exactly these sources and returns its single-use pairing code.</summary>
-    public (Guid GrantId, string PairingCode) CreateGrant(IReadOnlyCollection<Guid> sourceIds, DateTimeOffset expiresUtc)
+    /// <summary>How many grants have ever been created here (they are revoked, never deleted), which a review binds itself to.</summary>
+    public int GrantCount() => (int)(long)Scalar("SELECT count(*) FROM grants")!;
+
+    /// <summary>
+    /// Creates a grant. When <paramref name="expectedGrantCount"/> is given, the grant is created only if no other grant has
+    /// been created since, decided inside the same transaction, so a review cannot be applied twice or after another grant.
+    /// </summary>
+    public (Guid GrantId, string PairingCode) CreateGrant(IReadOnlyCollection<Guid> sourceIds, DateTimeOffset expiresUtc, int? expectedGrantCount = null)
     {
         ArgumentNullException.ThrowIfNull(sourceIds);
         DateTimeOffset now = clock.GetUtcNow();
@@ -27,6 +34,15 @@ public sealed partial class ComponentGrantStore
         string code = ComponentSecret.Create();
         Write((connection, transaction) =>
         {
+            if (expectedGrantCount is { } expected)
+            {
+                using SqliteCommand count = Command(connection, transaction, "SELECT count(*) FROM grants");
+                if ((long)count.ExecuteScalar()! != expected)
+                {
+                    throw new InvalidOperationException("A grant was created since the review; review again.");
+                }
+            }
+
             using (SqliteCommand grant = Command(connection, transaction, "INSERT INTO grants VALUES ($grant, $expires, NULL, 1)",
                 ("$grant", grantId.ToString("D")), ("$expires", CatalogValues.Timestamp(expiresUtc))))
             {

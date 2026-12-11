@@ -80,6 +80,7 @@ public sealed class FixtureRoot
         }
 
         PrivateDirectory.Require(root);
+        PrivateDirectory.RequireFile(markerPath);
 
         Marker marker = JsonSerializer.Deserialize<Marker>(File.ReadAllText(markerPath))
             ?? throw new InvalidDataException("The fixture marker is empty.");
@@ -95,6 +96,8 @@ public sealed class FixtureRoot
             {
                 throw new InvalidDataException("The fixture layout is incomplete or linked.");
             }
+
+            PrivateDirectory.Require(directory);
         }
 
         return fixture;
@@ -105,7 +108,18 @@ public sealed class FixtureRoot
     /// fixture's identifier; that is read before the schema is prepared, so a catalog that is not this fixture's is
     /// refused unmodified.
     /// </summary>
-    public SqliteCatalog OpenCatalog(TimeProvider clock) => SqliteCatalog.OpenExisting(CatalogDirectory, clock, connection =>
+    public SqliteCatalog OpenCatalog(TimeProvider clock)
+    {
+        string database = System.IO.Path.Combine(CatalogDirectory, Praxis.Infrastructure.Persistence.CatalogDirectory.DatabaseFile);
+        if (File.Exists(database))
+        {
+            PrivateDirectory.RequireDatabase(database);
+        }
+
+        return OpenChecked(clock);
+    }
+
+    private SqliteCatalog OpenChecked(TimeProvider clock) => SqliteCatalog.OpenExisting(CatalogDirectory, clock, connection =>
     {
         try
         {

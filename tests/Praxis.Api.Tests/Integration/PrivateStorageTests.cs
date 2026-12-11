@@ -96,6 +96,73 @@ public sealed class PrivateStorageTests : IDisposable
         }
     }
 
+    [Fact]
+    public void ASubstitutedOrWidenedFileIsRefusedBeforeAnythingIsOpened()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return; // the Windows ACL checks are exercised through the hosted job; links need a privilege there
+        }
+
+        Praxis.Infrastructure.Persistence.Integration.FixtureRoot root = Praxis.Infrastructure.Persistence.Integration.FixtureRoot.Create(
+            Path.Combine(workspace, "root"), TimeProvider.System);
+        string marker = Path.Combine(root.Path, "fixture.json");
+        string grants = Path.Combine(root.IntegrationDirectory, "integration.sqlite");
+        string catalog = Path.Combine(root.CatalogDirectory, "catalog.sqlite");
+
+        foreach (string file in new[] { marker, grants, catalog })
+        {
+            UnixFileMode original = File.GetUnixFileMode(file);
+            File.SetUnixFileMode(file, original | UnixFileMode.GroupRead);
+            Assert.Throws<UnauthorizedAccessException>(() => OpenAll(root));
+            File.SetUnixFileMode(file, original);
+            OpenAll(root);
+        }
+
+        // A sidecar that is widened counts as the database being widened.
+        string sidecar = grants + "-wal";
+        File.WriteAllBytes(sidecar, []);
+        File.SetUnixFileMode(sidecar, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.OtherRead);
+        Assert.Throws<UnauthorizedAccessException>(() => OpenAll(root));
+        File.Delete(sidecar);
+
+        // A link in place of a file is not followed.
+        string moved = marker + ".real";
+        File.Move(marker, moved);
+        File.CreateSymbolicLink(marker, moved);
+        Assert.Throws<InvalidDataException>(() => Praxis.Infrastructure.Persistence.Integration.FixtureRoot.Validate(root.Path));
+        File.Delete(marker);
+        File.Move(moved, marker);
+        Praxis.Infrastructure.Persistence.Integration.FixtureRoot.Validate(root.Path);
+
+        // A widened subdirectory is refused too, not only the root.
+        File.SetUnixFileMode(root.SourceDirectory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead);
+        Assert.Throws<UnauthorizedAccessException>(() => Praxis.Infrastructure.Persistence.Integration.FixtureRoot.Validate(root.Path));
+    }
+
+    [Fact]
+    public void OwnershipIsCheckedNotOnlyPermissionBits()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        string created = Path.Combine(workspace, "owned");
+        PrivateDirectory.Create(created);
+        PrivateDirectory.RequireCurrentUserOwns(created);
+
+        // A directory owned by another user cannot be made here without privilege; root's own directory shows the check bites.
+        Assert.Throws<UnauthorizedAccessException>(() => PrivateDirectory.RequireCurrentUserOwns("/"));
+    }
+
+    private static void OpenAll(Praxis.Infrastructure.Persistence.Integration.FixtureRoot root)
+    {
+        Praxis.Infrastructure.Persistence.Integration.FixtureRoot.Validate(root.Path);
+        root.OpenGrants(TimeProvider.System);
+        root.OpenCatalog(TimeProvider.System).Dispose();
+    }
+
     [SupportedOSPlatform("windows")]
     private static void WidenOnWindows(string path)
     {
