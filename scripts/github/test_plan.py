@@ -18,7 +18,7 @@ class RoadmapValidationTests(unittest.TestCase):
     def test_complete_roadmap(self):
         items, dependencies = validate(self.plan)
 
-        self.assertEqual(257, len(items))
+        self.assertEqual(265, len(items))
         self.assertEqual(97, items[545]["parent"])
         self.assertEqual(("M5", "P1", "intelligence"),
                          (items[545]["stage"], items[545]["priority"], items[545]["area"]))
@@ -31,9 +31,10 @@ class RoadmapValidationTests(unittest.TestCase):
             self.assertNotIn(number, dependencies[170])
         self.assertEqual({488, 489, 339, 340}, dependencies[514])
         self.assertEqual({173, 488, 463}, dependencies[515])
-        for number, parent, area in ((510, 97, "intelligence"), (511, 293, "knowledge"), (512, 293, "clients")):
+        for number, parent, priority, area in ((510, 97, "P0", "intelligence"), (511, 293, "P1", "knowledge"),
+                                               (512, 293, "P1", "clients")):
             self.assertEqual(parent, items[number]["parent"])
-            self.assertEqual(("M5", "P1", area),
+            self.assertEqual(("M5", priority, area),
                              (items[number]["stage"], items[number]["priority"], items[number]["area"]))
         self.assertEqual({115, 116}, dependencies[510])
         self.assertEqual({102}, dependencies[511])
@@ -159,7 +160,7 @@ class RoadmapValidationTests(unittest.TestCase):
         self.assertEqual("P1", items[92]["priority"])
         self.assertEqual({106, 108}, dependencies[385])
         self.assertEqual(8, len(self.plan["milestones"]))
-        self.assertEqual(40, len(self.plan["features"]))
+        self.assertEqual(41, len(self.plan["features"]))
         for epic in (287, 288, 289, 290):
             self.assertEqual("epic", items[epic]["kind"])
             self.assertEqual(1, items[epic]["parent"])
