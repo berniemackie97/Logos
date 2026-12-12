@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Praxis.Application.Processing;
 using Praxis.Domain.Agents;
 
 namespace Praxis.Application.Agents.Runtime;
@@ -8,7 +9,7 @@ namespace Praxis.Application.Agents.Runtime;
 /// One run per conversation at a time; clients poll events and the reply; runs can be canceled.
 /// Finished runs are retained briefly for polling and then forgotten (messages stay persisted).
 /// </summary>
-public sealed class AgentRunCoordinator(AgentRuntime runtime, TimeProvider clock, IAgentRunJournal? journal = null)
+public sealed class AgentRunCoordinator(AgentRuntime runtime, TimeProvider clock, IAgentRunJournal? journal = null) : IRunActivity
 {
     private const int MaximumActiveRuns = 2;
     private const int RetainedRuns = 64;

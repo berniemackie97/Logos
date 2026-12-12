@@ -19,5 +19,6 @@
     <Project Path="tests/Praxis.Domain.Tests/Praxis.Domain.Tests.csproj" />
     <Project Path="tests/Praxis.Infrastructure.Tests/Praxis.Infrastructure.Tests.csproj" />
     <Project Path="tests/Praxis.Notes.Tests/Praxis.Notes.Tests.csproj" />
+    <Project Path="tests/Praxis.Worker.Tests/Praxis.Worker.Tests.csproj" />
   </Folder>
 </Solution>

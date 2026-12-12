@@ -233,9 +233,11 @@ public sealed partial class AgentRuntimeTests : IDisposable
         ScriptedBackend broken = new((_, _) => Task.FromException<AgentTurn>(new IOException("secret provider response: token-123")));
         (AgentRuntime runtime, AgentConversation conversation) = Runtime(catalog, Local(), broken);
         AgentRunCoordinator coordinator = new(runtime, clock);
+        IRunActivity activity = coordinator;
 
         AgentRunStatus failed = await Poll(coordinator, coordinator.Start(conversation.ConversationId, "hello"));
         Assert.Equal(AgentRunStatus.Failed, failed.State);
+        Assert.False(activity.HasActiveRuns);
         Assert.Null(failed.Reply);
         Assert.Equal("agent_internal_error", Assert.Single(failed.Events, item => item.Kind == "failed").Detail);
         Assert.DoesNotContain("token-123", string.Join(" ", failed.Events.Select(item => item.Detail)), StringComparison.Ordinal);
@@ -317,16 +319,20 @@ public sealed partial class AgentRuntimeTests : IDisposable
         });
         (AgentRuntime runtime, AgentConversation conversation) = Runtime(catalog, Local(), slow);
         AgentRunCoordinator coordinator = new(runtime, clock);
+        IRunActivity activity = coordinator;
         Guid first = coordinator.Start(conversation.ConversationId, "hello");
+        Assert.True(activity.HasActiveRuns);
         Assert.Throws<InvalidOperationException>(() => coordinator.Start(conversation.ConversationId, "again"));
         Assert.True(coordinator.Cancel(first));
         AgentRunStatus canceled = await Poll(coordinator, first);
         Assert.Equal(AgentRunStatus.Canceled, canceled.State);
+        Assert.False(activity.HasActiveRuns);
 
         release.SetResult();
         Guid second = coordinator.Start(conversation.ConversationId, "hello again");
         AgentRunStatus completed = await Poll(coordinator, second);
         Assert.Equal(AgentRunStatus.Completed, completed.State);
+        Assert.False(activity.HasActiveRuns);
         Assert.Equal("done", completed.Reply!.Text);
         Assert.Contains(completed.Events, item => item.Kind == "thinking");
         Assert.Empty(coordinator.Status(second, completed.Events[^1].Sequence)!.Events);

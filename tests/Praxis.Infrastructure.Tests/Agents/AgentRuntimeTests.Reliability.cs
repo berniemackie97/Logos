@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Praxis.Application.Agents;
 using Praxis.Application.Agents.Runtime;
+using Praxis.Application.Processing;
 using Praxis.Domain.Agents;
 using Praxis.Infrastructure.Agents;
 using Praxis.Infrastructure.Composition;
@@ -35,8 +36,11 @@ public sealed partial class AgentRuntimeTests
         AgentConversation second = catalog.Agents.Create(first.BackendId, "second");
         AgentConversation third = catalog.Agents.Create(first.BackendId, "third");
         AgentRunCoordinator runs = new(runtime, clock);
+        IRunActivity activity = runs;
+        Assert.False(activity.HasActiveRuns);
         Guid a = runs.Start(first.ConversationId, "A");
         Guid b = runs.Start(second.ConversationId, "B");
+        Assert.True(activity.HasActiveRuns);
         try
         {
             await Task.WhenAll(enteredA.Task, enteredB.Task).WaitAsync(TimeSpan.FromSeconds(5));
@@ -46,6 +50,7 @@ public sealed partial class AgentRuntimeTests
             releaseB.TrySetResult();
             Assert.Equal("B answered", (await Poll(runs, b)).Reply!.Text);
             Assert.Equal(AgentRunStatus.Running, runs.Status(a, 0)!.State);
+            Assert.True(activity.HasActiveRuns);
         }
         finally
         {
@@ -53,6 +58,7 @@ public sealed partial class AgentRuntimeTests
         }
 
         Assert.Equal(AgentRunStatus.Canceled, (await Poll(runs, a)).State);
+        Assert.False(activity.HasActiveRuns);
         Assert.Single(catalog.Agents.ReadMessages(first.ConversationId));
         Assert.Equal("B answered", catalog.Agents.ReadMessages(second.ConversationId)[^1].Content);
     }
