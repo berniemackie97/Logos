@@ -81,7 +81,9 @@ public sealed class AgentMemoryStoreTests : IDisposable
         Assert.Equal(conversation, restored.Memories.ReadMemory(statement)?.ConversationId);
         Assert.Equal(AgentMemory.Rejected, restored.Agents.ReadMemory(oldName)?.Status);
         Assert.Equal(AgentMemory.Active, restored.Memories.ReadMemory(newName)?.Status);
-        Assert.Equal(restored.Memories.ReadNameCorrections(), restored.Agents.ReadNameCorrections());
+        AgentNameCorrection correction = Assert.Single(restored.Memories.ReadNameCorrections());
+        Assert.Equal(new AgentNameCorrection("Synthetic Old", "Synthetic Current", false), correction);
+        Assert.Equal([correction], restored.Agents.ReadNameCorrections());
     }
 
     public void Dispose() => Directory.Delete(root, recursive: true);

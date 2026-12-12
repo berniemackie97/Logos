@@ -10,7 +10,7 @@ No new service, database, schema, interface or wire contract was introduced. All
 
 ## Dependencies deliberately retained
 
-- `OwnerCorrectionService` still uses the chat backend factory and transcript append path to map an owner statement into proposed graph edits. Its saved statement reaches the same memory store through the legacy facade. Replacing that interactive mapping needs a bounded consumer contract; this slice does not remove it.
+- `OwnerCorrectionService` still uses the chat backend factory and transcript append path to map an owner statement into proposed graph edits. Its statement persistence and proposal memory validation now receive the retained memory store directly. Replacing the interactive mapping needs a bounded consumer contract; this slice does not remove it.
 - `SqliteChatMemoryStore` recaps and FTS depend on canonical conversation messages and their deletion lifecycle. No transcript storage or recap trigger is retired.
 - `SqliteSkillRepository` is already separate, but skill experience eligibility and invalidation join stored runs and message citations through `AgentEvidenceSql`. Those provenance links remain.
 - Learning consumes `ILearningJournal`; its persisted receipts still refer to run/message ranges, tool audit and source evidence. `AgentMaintenanceService` still resumes Dream through `AgentRunCoordinator`.

@@ -68,5 +68,5 @@ public static class AgentComposition
     public static AgentRuntime Runtime(SqliteCatalog catalog, IReadOnlyList<IAgentTool> tools, IAgentBackendFactory backends, TimeProvider clock, SkillLibrary? skills = null) =>
         new(catalog.Agents, new AgentToolRegistry(tools, catalog.Agents, clock), backends, new PolicyService(catalog.Policy),
             new DisclosureGate(catalog.Policy, clock), clock, catalog.Search, catalog.ChatMemory, skills ?? Skills(catalog), catalog.AgentRecalls, CatalogProcessing.Activity,
-            new OwnerCorrectionService(catalog.Agents, catalog.Knowledge, new ProposalApplier(catalog.Knowledge, catalog.Policy, catalog.Memories), backends, clock, new PolicyService(catalog.Policy)));
+            new OwnerCorrectionService(catalog.Agents, catalog.Memories, catalog.Knowledge, new ProposalApplier(catalog.Knowledge, catalog.Policy, catalog.Memories), backends, clock, new PolicyService(catalog.Policy)));
 }
