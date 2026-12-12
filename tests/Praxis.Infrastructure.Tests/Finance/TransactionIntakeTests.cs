@@ -1,5 +1,7 @@
 using System.Text;
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using Praxis.Application.Agents.Skills;
 using Praxis.Application.Finance;
 using Praxis.Application.Inference;
 using Praxis.Application.Policy;
@@ -12,6 +14,7 @@ using Praxis.Domain.Understanding;
 using Praxis.Domain.Verification;
 using Praxis.Infrastructure.Composition;
 using Praxis.Infrastructure.Persistence;
+using Praxis.Infrastructure.Persistence.Recovery;
 using Praxis.Infrastructure.Tests.Support;
 using Xunit;
 
@@ -64,6 +67,66 @@ public sealed class TransactionIntakeTests : IDisposable
             File.SetUnixFileMode(workspace, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             File.SetUnixFileMode(root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
+    }
+
+    [Fact]
+    public async Task RetiringBundledBudgetDraftingPreservesFinancialKnowledgeAndOwnerSkillsAcrossRecovery()
+    {
+        string snapshot = Path.Combine(workspace, "finance-snapshot"), restoredRoot = Path.Combine(workspace, "finance-restored");
+        string records, accounts, documents, totals;
+        Guid skill;
+        CapturedOriginal captured;
+        using (SqliteCatalog catalog = Open())
+        {
+            Grant(catalog, DataCategories.Financial, Strong);
+            captured = await Capture(catalog, "synthetic-export.qfx", StructuredExportParserTests.SgmlOfx);
+            await ProcessAll(catalog, Models());
+            FinancialLedger ledger = new(catalog.Finance);
+            Assert.Equal(4, ledger.Transactions(new LedgerQuery()).Count);
+            LedgerAccount account = Assert.Single(ledger.Accounts());
+            Assert.Equal("acct-1234", account.AccountKey);
+            Assert.Equal("USD", account.Currency);
+            Assert.Equal(4, account.TransactionCount);
+            FinancialDocumentSummary document = Assert.Single(ledger.Documents(100));
+            Assert.Equal(captured.ItemId, document.ItemId);
+            Assert.Equal("completed", document.Outcome);
+            Assert.Equal(4, document.TransactionCount);
+            LedgerAggregate aggregate = Assert.Single(ledger.Aggregate(new LedgerQuery(), LedgerGrouping.Month));
+            Assert.Equal("2026-10", aggregate.Key);
+            Assert.Equal("USD", aggregate.Currency);
+            Assert.Equal(4, aggregate.Count);
+            Assert.Equal(122980L, aggregate.TotalMinor);
+            records = JsonSerializer.Serialize(ledger.Transactions(new LedgerQuery()));
+            accounts = JsonSerializer.Serialize(ledger.Accounts());
+            documents = JsonSerializer.Serialize(ledger.Documents(100));
+            totals = JsonSerializer.Serialize(ledger.Aggregate(new LedgerQuery(), LedgerGrouping.Month));
+
+            SkillLibrary library = AgentComposition.Skills(catalog);
+            Assert.DoesNotContain(library.Catalog(true, false), entry => entry.Bundled && entry.Name == "budget-review");
+            // Owner-imported procedural knowledge remains supported, including the retired seed's name.
+            SkillRevisionSummary owner = library.Propose("---\nname: budget-review\ndescription: Synthetic owner financial notes.\n---\nCheck synthetic statement evidence.\n",
+                null, "Synthetic owner import.");
+            skill = owner.RevisionId;
+            Assert.True(library.Resolve(skill, true));
+            Assert.True(library.SetEnabled("budget-review", false));
+            await catalog.Recovery.BackupAsync(snapshot, 20_000_000);
+        }
+
+        await CatalogSnapshots.VerifyAsync(snapshot, 20_000_000);
+        await CatalogSnapshots.RestoreAsync(snapshot, restoredRoot, 20_000_000);
+        using SqliteCatalog restored = SqliteCatalog.Open(restoredRoot, clock);
+        FinancialLedger recovered = new(restored.Finance);
+        Assert.Equal(records, JsonSerializer.Serialize(recovered.Transactions(new LedgerQuery())));
+        Assert.Equal(accounts, JsonSerializer.Serialize(recovered.Accounts()));
+        Assert.Equal(documents, JsonSerializer.Serialize(recovered.Documents(100)));
+        Assert.Equal(totals, JsonSerializer.Serialize(recovered.Aggregate(new LedgerQuery(), LedgerGrouping.Month)));
+        Assert.All(recovered.Transactions(new LedgerQuery()), transaction =>
+            Assert.Contains(transaction.Evidence, evidence => evidence.SourceId == captured.SourceId && evidence.Revision == captured.Revision));
+        await restored.Originals.VerifyAsync(captured.ItemId);
+        SkillLibrary recoveredSkills = AgentComposition.Skills(restored);
+        Assert.Equal("accepted", recoveredSkills.ReadRevision(skill)?.Summary.State);
+        Assert.Null(recoveredSkills.Open("budget-review", true, true));
+        Assert.NotNull(recoveredSkills.Open("budget-review", true, false));
     }
 
     [Fact]
