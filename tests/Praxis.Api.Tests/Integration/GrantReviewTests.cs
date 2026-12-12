@@ -18,7 +18,7 @@ public sealed class GrantReviewTests
         Assert.Equal(0, review.Status);
         Assert.Contains("a.md", review.Error, StringComparison.Ordinal);
         Assert.Contains("b.md", review.Error, StringComparison.Ordinal);
-        string confirmation = JsonSerializer.Deserialize<JsonElement>(review.Output).GetProperty("confirmation").GetString()!;
+        string confirmation = Confirmation(review);
 
         // No code, a wrong code, and a code for different sources are all refused.
         Assert.Equal(1, (await Run("grant", "create", "--root", harness.Root.Path, "--expires-days", "7", "--source", a, "--source", b)).Status);
@@ -43,8 +43,8 @@ public sealed class GrantReviewTests
     {
         await using ComponentHarness harness = await ComponentHarness.CreateAsync(("a.md", "heron\n"));
         string a = harness.SourceId("a.md").ToString("D");
-        (_, string output, _) = await Run("grant", "review", "--root", harness.Root.Path, "--expires-days", "7", "--source", a);
-        string confirmation = JsonSerializer.Deserialize<JsonElement>(output).GetProperty("confirmation").GetString()!;
+        var review = await Run("grant", "review", "--root", harness.Root.Path, "--expires-days", "7", "--source", a);
+        string confirmation = Confirmation(review);
 
         await harness.Verb("rename", new { root = harness.Root.Path, sourceId = a, suffix = "-renamed" });
 
@@ -58,8 +58,8 @@ public sealed class GrantReviewTests
     {
         await using ComponentHarness harness = await ComponentHarness.CreateAsync(("a.md", "heron\n"));
         string a = harness.SourceId("a.md").ToString("D");
-        (_, string output, _) = await Run("grant", "review", "--root", harness.Root.Path, "--expires-days", "7", "--source", a);
-        string confirmation = JsonSerializer.Deserialize<JsonElement>(output).GetProperty("confirmation").GetString()!;
+        var review = await Run("grant", "review", "--root", harness.Root.Path, "--expires-days", "7", "--source", a);
+        string confirmation = Confirmation(review);
 
         // A longer lifetime than the one the owner saw is a different request.
         Assert.Equal(1, (await Run("grant", "create", "--root", harness.Root.Path, "--expires-days", "30", "--source", a,
@@ -79,8 +79,8 @@ public sealed class GrantReviewTests
         await using ComponentHarness harness = await ComponentHarness.CreateAsync(("a.md", "heron\n"));
         string a = harness.SourceId("a.md").ToString("D");
         ManualClock clock = new(DateTimeOffset.UtcNow);
-        (_, string output, _) = await Run(clock, "grant", "review", "--root", harness.Root.Path, "--expires-days", "7", "--source", a);
-        string confirmation = JsonSerializer.Deserialize<JsonElement>(output).GetProperty("confirmation").GetString()!;
+        var review = await Run(clock, "grant", "review", "--root", harness.Root.Path, "--expires-days", "7", "--source", a);
+        string confirmation = Confirmation(review);
 
         clock.Now += TimeSpan.FromMinutes(11);
         Assert.Equal(1, (await Run(clock, "grant", "create", "--root", harness.Root.Path, "--expires-days", "7", "--source", a,
@@ -100,6 +100,45 @@ public sealed class GrantReviewTests
 
         Assert.Equal(1, status);
         Assert.Contains("integration/logos.json", error.Replace('\\', '/'), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void ReviewFailureDiagnosticsNeverPrintCommandCredentials(int status)
+    {
+        const string secret = "synthetic-secret-do-not-log";
+        var failure = Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => Confirmation((status,
+            "info: unrelated host output " + secret, "unknown failure containing " + secret)));
+        Assert.Contains($"exit={status}", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("stdout=host-log", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("stderr=other", failure.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(secret, failure.Message, StringComparison.Ordinal);
+    }
+
+    private static string Confirmation((int Status, string Output, string Error) result)
+    {
+        string outputKind = result.Output.TrimStart().StartsWith("info:", StringComparison.Ordinal) ? "host-log"
+            : string.IsNullOrWhiteSpace(result.Output) ? "empty" : "present";
+        string errorKind = result.Error.Contains("private", StringComparison.OrdinalIgnoreCase) ? "private-storage"
+            : result.Error.Contains("revision key", StringComparison.OrdinalIgnoreCase) ? "revision-key"
+            : result.Error.Contains("not available to grant", StringComparison.Ordinal) ? "source-selection"
+            : string.IsNullOrWhiteSpace(result.Error) ? "empty" : "other";
+        string diagnostics = $"grant review exit={result.Status}; stdout={outputKind} ({result.Output.Length} chars); " +
+            $"stderr={errorKind} ({result.Error.Length} chars). Raw output omitted to protect confirmation and pairing secrets.";
+        Assert.True(result.Status == 0, diagnostics);
+        JsonElement review;
+        try
+        {
+            review = JsonSerializer.Deserialize<JsonElement>(result.Output);
+        }
+        catch (JsonException exception)
+        {
+            throw new Xunit.Sdk.XunitException($"{diagnostics} Invalid JSON at line {exception.LineNumber}, byte {exception.BytePositionInLine}.");
+        }
+        Assert.True(review.ValueKind == JsonValueKind.Object && review.TryGetProperty("confirmation", out var value) &&
+            value.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(value.GetString()), diagnostics);
+        return review.GetProperty("confirmation").GetString()!;
     }
 
     private static Task<(int Status, string Output, string Error)> Run(params string[] arguments) => Run(TimeProvider.System, arguments);
