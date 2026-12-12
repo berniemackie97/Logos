@@ -131,6 +131,8 @@ internal static class WorkerServiceRegistration
             provider.GetRequiredService<IAgentBackendFactory>(), provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<SkillLibrary>()));
         services.AddSingleton<AgentRunCoordinator>();
+        // One source of run state. Background consumers cannot execute through this read-only port.
+        services.AddSingleton<IRunActivity>(provider => provider.GetRequiredService<AgentRunCoordinator>());
         services.AddSingleton(provider => new ProposalApplier(provider.GetRequiredService<IKnowledgeRepository>(), provider.GetRequiredService<IPolicyRepository>(), provider.GetRequiredService<IAgentMemoryStore>()));
 
         services.AddSingleton(provider => new WatchedFolderIntakeGroup(

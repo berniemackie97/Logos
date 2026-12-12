@@ -5,13 +5,14 @@ using Praxis.Application.Agents.Memory;
 using Praxis.Application.Agents.Runtime;
 using Praxis.Application.Knowledge;
 using Praxis.Application.Policy;
+using Praxis.Application.Processing;
 using Praxis.Domain.Agents;
 using Praxis.Domain.Knowledge;
 
 namespace Praxis.Worker.Hosting;
 
 /// <summary>Resumes durable Dream work and reviews eligible receipts only during available periods.</summary>
-internal sealed class AgentMaintenanceService(AgentRunCoordinator runs, AgentLearningReviewer learning, ISettingsStore settings,
+internal sealed class AgentMaintenanceService(AgentRunCoordinator runs, IRunActivity runActivity, AgentLearningReviewer learning, ISettingsStore settings,
     IAgentConversationRepository conversations, IKnowledgeReconsolidation revisions, ModelActivity activity, TimeProvider clock,
     ILogger<AgentMaintenanceService> logger) : BackgroundService
 {
@@ -26,27 +27,32 @@ internal sealed class AgentMaintenanceService(AgentRunCoordinator runs, AgentLea
         using PeriodicTimer timer = new(TimeSpan.FromSeconds(5), clock);
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            if (runs.HasActiveRuns || activity.Snapshot().Count != 0)
+            await RunPassAsync(stoppingToken);
+        }
+    }
+
+    internal async Task RunPassAsync(CancellationToken stoppingToken)
+    {
+        if (runActivity.HasActiveRuns || activity.Snapshot().Count != 0)
+        {
+            return;
+        }
+        try
+        {
+            runs.RestorePending();
+            if (runActivity.HasActiveRuns)
             {
-                continue;
+                return;
             }
-            try
+            await learning.RunNextAsync(stoppingToken);
+            if (!runActivity.HasActiveRuns && activity.Snapshot().Count == 0)
             {
-                runs.RestorePending();
-                if (runs.HasActiveRuns)
-                {
-                    continue;
-                }
-                await learning.RunNextAsync(stoppingToken);
-                if (!runs.HasActiveRuns && activity.Snapshot().Count == 0)
-                {
-                    ScheduleDream();
-                }
+                ScheduleDream();
             }
-            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
-            {
-                logger.LogWarning("Brain maintenance paused for this pass ({ErrorType}).", exception.GetType().Name);
-            }
+        }
+        catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+        {
+            logger.LogWarning("Brain maintenance paused for this pass ({ErrorType}).", exception.GetType().Name);
         }
     }
 

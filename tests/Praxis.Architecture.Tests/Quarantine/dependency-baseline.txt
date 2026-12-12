@@ -229,7 +229,4 @@ src/Praxis.Worker/Hosting/AgentMaintenanceService.cs -> Praxis.Application.Agent
 src/Praxis.Worker/Hosting/AgentMaintenanceService.cs -> Praxis.Application.Agents.Runtime.AgentRunCoordinator
 src/Praxis.Worker/Hosting/AgentMaintenanceService.cs -> Praxis.Domain.Agents.AgentBackendProfile
 src/Praxis.Worker/Hosting/AgentMaintenanceService.cs -> Praxis.Domain.Agents.AgentContextPreset
-src/Praxis.Worker/Hosting/ChatMemoryService.cs -> Praxis.Application.Agents.Runtime.AgentRunCoordinator
-src/Praxis.Worker/Hosting/ProjectUnderstandingService.cs -> Praxis.Application.Agents.Runtime.AgentRunCoordinator
-src/Praxis.Worker/Hosting/SemanticIndexService.cs -> Praxis.Application.Agents.Runtime.AgentRunCoordinator
 src/Praxis.Worker/Program.cs -> Praxis.Infrastructure.Agents.McpRelay

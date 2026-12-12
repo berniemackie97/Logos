@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Praxis.Application.Agents.Runtime;
+using Praxis.Application.Processing;
 using Praxis.Application.Projects;
 
 namespace Praxis.Worker.Hosting;
@@ -10,7 +10,7 @@ namespace Praxis.Worker.Hosting;
 /// projects whose files changed (each at most once per interval). Failures are logged and retried
 /// on the next pass; they never stop the worker.
 /// </summary>
-public sealed partial class ProjectUnderstandingService(ProjectUnderstander understander, ILogger<ProjectUnderstandingService> logger, TimeProvider clock, AgentRunCoordinator runs)
+public sealed partial class ProjectUnderstandingService(ProjectUnderstander understander, ILogger<ProjectUnderstandingService> logger, TimeProvider clock, IRunActivity runs)
     : BackgroundService
 {
     private static readonly TimeSpan FirstPass = TimeSpan.FromMinutes(1);
@@ -23,18 +23,7 @@ public sealed partial class ProjectUnderstandingService(ProjectUnderstander unde
             await Task.Delay(FirstPass, clock, stoppingToken);
             while (!stoppingToken.IsCancellationRequested)
             {
-                try
-                {
-                    int understood = runs.HasActiveRuns ? 0 : await understander.RunAsync(stoppingToken);
-                    if (understood > 0)
-                    {
-                        Understood(logger, understood);
-                    }
-                }
-                catch (Exception exception) when (exception is not OperationCanceledException)
-                {
-                    PassFailed(logger, exception.GetType().Name);
-                }
+                await RunPassAsync(stoppingToken);
 
                 await Task.Delay(Interval, clock, stoppingToken);
             }
@@ -42,6 +31,22 @@ public sealed partial class ProjectUnderstandingService(ProjectUnderstander unde
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
             // The worker is stopping.
+        }
+    }
+
+    internal async Task RunPassAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            int understood = runs.HasActiveRuns ? 0 : await understander.RunAsync(stoppingToken);
+            if (understood > 0)
+            {
+                Understood(logger, understood);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            PassFailed(logger, exception.GetType().Name);
         }
     }
 
