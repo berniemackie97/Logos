@@ -20,7 +20,7 @@ public static class CatalogRecordExport
     [
         ("conversations.jsonl", ["agent_backends", "agent_conversations", "agent_messages", "agent_tool_calls",
             "agent_proposals", "agent_artifacts", "agent_brain_recalls", "agent_runs", "agent_run_events",
-            "agent_run_reviews", "agent_learning_attempts"]),
+            "agent_run_reviews", "agent_learning_attempts", "agent_capability_requests"]),
         ("memories.jsonl", ["agent_memories", "agent_chat_recaps", "agent_identity"]),
         ("skills.jsonl", ["agent_skill_revisions", "agent_skill_installs", "agent_skill_disabled", "agent_skill_experiences"])
     ];
@@ -32,8 +32,7 @@ public static class CatalogRecordExport
         cancellationToken.ThrowIfCancellationRequested();
         string destination = SnapshotFiles.ValidateNewDestination(destinationDirectory, snapshotDirectory);
         PrivateDirectory.Require(Path.GetDirectoryName(destination)!);
-        CatalogSnapshotReport snapshot = await CatalogSnapshots.VerifyAsync(snapshotDirectory, maxBytes, cancellationToken);
-        using SqliteConnection connection = OpenSnapshot(snapshotDirectory);
+        using RecordExportSnapshot snapshot = await RecordExportSnapshot.OpenAsync(snapshotDirectory, maxBytes, cancellationToken);
         string staging = SnapshotFiles.CreateStagingDirectory(destination);
         PrivateDirectory.Create(staging);
         List<RecordExportFile> files = [];
@@ -41,14 +40,14 @@ public static class CatalogRecordExport
         foreach ((string file, string[] tables) in Groups)
         {
             await using FileStream output = SnapshotFiles.OpenNewPrivateFile(Path.Combine(staging, file));
-            RecordExportFile report = await ProjectAsync(connection, file, tables, output, remaining, cancellationToken);
+            RecordExportFile report = await ProjectAsync(snapshot.Connection, file, tables, output, remaining, cancellationToken);
             await output.FlushAsync(cancellationToken);
             output.Flush(flushToDisk: true);
             files.Add(report);
             remaining -= report.Bytes;
         }
 
-        RecordExportManifest manifest = new(FormatVersion, CatalogVersion, snapshot.CatalogSha256, files);
+        RecordExportManifest manifest = new(FormatVersion, CatalogVersion, snapshot.Report.CatalogSha256, files);
         byte[] metadata = JsonSerializer.SerializeToUtf8Bytes(manifest);
         if (metadata.Length > remaining)
         {
@@ -103,12 +102,11 @@ public static class CatalogRecordExport
         {
             throw new InvalidDataException("The record export format is unsupported.");
         }
-        CatalogSnapshotReport snapshot = await CatalogSnapshots.VerifyAsync(snapshotDirectory, maxBytes, cancellationToken);
-        if (manifest.CatalogSha256 != snapshot.CatalogSha256)
+        using RecordExportSnapshot snapshot = await RecordExportSnapshot.OpenAsync(snapshotDirectory, maxBytes, cancellationToken);
+        if (manifest.CatalogSha256 != snapshot.Report.CatalogSha256)
         {
             throw new InvalidDataException("The record export belongs to another catalog snapshot.");
         }
-        using SqliteConnection connection = OpenSnapshot(snapshotDirectory);
         for (int index = 0; index < Groups.Length; index++)
         {
             (string file, string[] tables) = Groups[index];
@@ -118,7 +116,7 @@ public static class CatalogRecordExport
                 throw new InvalidDataException("The record export inventory or byte budget is invalid.");
             }
             (long length, string digest) = await SnapshotFiles.HashFileAsync(Path.Combine(exportDirectory, file), cancellationToken, expected.Bytes);
-            RecordExportFile projected = await ProjectAsync(connection, file, tables, Stream.Null, remaining, cancellationToken);
+            RecordExportFile projected = await ProjectAsync(snapshot.Connection, file, tables, Stream.Null, remaining, cancellationToken);
             if (length != projected.Bytes || digest != projected.Sha256 || expected != projected)
             {
                 throw new InvalidDataException("The record export does not match its snapshot.");
@@ -126,30 +124,6 @@ public static class CatalogRecordExport
             remaining -= expected.Bytes;
         }
         return manifest;
-    }
-
-    private static SqliteConnection OpenSnapshot(string directory)
-    {
-        SqliteConnection connection = new(new SqliteConnectionStringBuilder
-        {
-            DataSource = Path.Combine(directory, "catalog.sqlite"),
-            Mode = SqliteOpenMode.ReadOnly,
-            Pooling = false
-        }.ToString());
-        try
-        {
-            connection.Open();
-            if (CatalogSchema.ReadVersion(connection) != CatalogVersion)
-            {
-                throw new NotSupportedException("Record export v1 requires a schema-42 snapshot. Older snapshots retain their existing recovery path.");
-            }
-            return connection;
-        }
-        catch
-        {
-            connection.Dispose();
-            throw;
-        }
     }
 
     private static async Task<RecordExportFile> ProjectAsync(SqliteConnection connection, string file, string[] tables,

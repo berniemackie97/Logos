@@ -38,7 +38,7 @@ public sealed class RecordExportTests : IDisposable
         const string statement = "Keep the synthetic café 東京 project separate. " +
             "This exact owner statement must survive export, including repeated details. ";
         Guid conversation, memory, run, firstSkill, secondSkill, pendingSkill, rejectedSkill;
-        string sourceDigest, skillDigest;
+        string sourceDigest, skillDigest, memoryText;
         using (SqliteCatalog catalog = SqliteCatalog.Open(Live, clock))
         {
             using MemoryStream source = new(Encoding.UTF8.GetBytes("Synthetic evidence: café 東京 🧠\n"));
@@ -66,6 +66,7 @@ public sealed class RecordExportTests : IDisposable
                 new AgentReply(conversation, "Synthetic answer [1]", AgentReply.Completed, calls, citations, 0,
                     new AnswerCheck([], false, false), 11, 7), null);
             memory = catalog.Agents.SaveOwnerCorrection(conversation, string.Concat(Enumerable.Repeat(statement, 4)), true).MemoryId;
+            memoryText = catalog.Agents.ReadMemory(memory)!.Text;
             catalog.Agents.AddMemory(conversation, "Synthetic pending preference", AgentMemory.Proposed);
             catalog.Agents.AddMemory(null, "Synthetic rejected observation", AgentMemory.Rejected);
             catalog.Agents.SaveNameCorrection(conversation, new AgentNameCorrection("Old synthetic name", "New synthetic name", false), true);
@@ -116,6 +117,7 @@ public sealed class RecordExportTests : IDisposable
             new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         Assert.Equal("text:0", Assert.Single(exportedCitations).Locator);
         JsonElement corrected = Rows("memories.jsonl", "agent_memories").Single(row => row.GetProperty("memory_id").GetGuid() == memory);
+        Assert.Equal(memoryText, corrected.GetProperty("text").GetString());
         Assert.Equal(string.Concat(Enumerable.Repeat(statement, 4)), corrected.GetProperty("owner_statement").GetString());
         Assert.Equal(4, Rows("memories.jsonl", "agent_memories").Length);
         Assert.Equal(4, Rows("skills.jsonl", "agent_skill_revisions").Length);
@@ -137,6 +139,7 @@ public sealed class RecordExportTests : IDisposable
             Assert.Equal(4, restored.Agents.ReadMessages(conversation).Count);
             Assert.Equal(2, restored.Agents.ReadToolCalls(conversation, 10).Count);
             Assert.Equal(string.Concat(Enumerable.Repeat(statement, 4)), restored.Agents.ReadMemory(memory)?.OwnerStatement);
+            Assert.Equal(memoryText, restored.Agents.ReadMemory(memory)?.Text);
             Assert.Equal("Synthetic café recap from four messages.", restored.ChatMemory.ReadRecap(conversation));
             Assert.Single(restored.ChatMemory.Search("synthetic café", null, 5));
             SkillLibrary library = new([], restored.Skills, new YamlSkillDocumentParser());
@@ -162,6 +165,57 @@ public sealed class RecordExportTests : IDisposable
         }
         output.WriteLine(JsonSerializer.Serialize(manifest));
         output.WriteLine($"Synthetic source digest: {sourceDigest}; skill digest: {skillDigest}; conversation: {conversation}; memory: {memory}; run: {run}");
+    }
+
+    [Fact]
+    public async Task PinnedProjectionKeepsVerifiedBytesWhenTheSourceIsReplacedAndCleansItsCopy()
+    {
+        await EmptySnapshot();
+        string copy;
+        using (RecordExportSnapshot pinned = await RecordExportSnapshot.OpenAsync(Snapshot, Budget, CancellationToken.None))
+        {
+            copy = pinned.Connection.DataSource;
+            Assert.NotEqual(Path.Combine(Snapshot, "catalog.sqlite"), copy);
+            PrivateDirectory.RequireFile(copy);
+            await File.WriteAllBytesAsync(Path.Combine(Snapshot, "catalog.sqlite"), [1, 2, 3]);
+            using SqliteCommand command = pinned.Connection.CreateCommand();
+            command.CommandText = "PRAGMA user_version";
+            Assert.Equal(42L, command.ExecuteScalar());
+            Assert.Equal(pinned.Report.CatalogSha256, Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(copy))));
+        }
+        Assert.False(Directory.Exists(Path.GetDirectoryName(copy)));
+        await Assert.ThrowsAsync<InvalidDataException>(() => CatalogRecordExport.ExportAsync(Snapshot, Export, Budget));
+        Assert.False(Directory.Exists(Export));
+    }
+
+    [Fact]
+    public async Task HistoricalCapabilityRequestsSurviveExportWithoutReactivatingTheirRetiredService()
+    {
+        Guid id = Guid.NewGuid(), conversation = Guid.NewGuid();
+        using (SqliteCatalog catalog = SqliteCatalog.Open(Live, clock))
+        {
+            // The originating capability-request writer has retired. Seed a historical row in its
+            // unchanged schema; no package manager, terminal, credentials or external process runs.
+            using SqliteConnection connection = new(new SqliteConnectionStringBuilder { DataSource = catalog.DatabasePath, Pooling = false }.ToString());
+            connection.Open();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = """
+                INSERT INTO agent_capability_requests(id,conversation_id,operation,target,description,status,detail,created_utc,updated_utc)
+                VALUES($id,$conversation,'terminal',NULL,'Synthetic historical request','rejected','Not executed',$now,$now)
+                """;
+            command.Parameters.AddWithValue("$id", id.ToString("D"));
+            command.Parameters.AddWithValue("$conversation", conversation.ToString("D"));
+            command.Parameters.AddWithValue("$now", clock.GetUtcNow().ToString("O"));
+            command.ExecuteNonQuery();
+            await catalog.Recovery.BackupAsync(Snapshot, Budget);
+        }
+        await CatalogRecordExport.ExportAsync(Snapshot, Export, Budget);
+        JsonElement request = Assert.Single(Rows("conversations.jsonl", "agent_capability_requests"));
+        Assert.Equal(id, request.GetProperty("id").GetGuid());
+        Assert.Equal(conversation, request.GetProperty("conversation_id").GetGuid());
+        Assert.Equal("rejected", request.GetProperty("status").GetString());
+        Assert.Equal("Not executed", request.GetProperty("detail").GetString());
+        await CatalogRecordExport.VerifyAsync(Snapshot, Export, Budget);
     }
 
     [Fact]
