@@ -12,6 +12,14 @@ internal static class RecoveryCommand
         object report;
         switch (args)
         {
+            case ["recovery", "records-export", var backup, var destination, "--max-bytes", var limit]
+                when IsAbsolutePath(backup) && IsAbsolutePath(destination) && TryParseByteLimit(limit, out long maxBytes):
+                report = await CatalogRecordExport.ExportAsync(backup, destination, maxBytes, cancellationToken);
+                break;
+            case ["recovery", "records-verify", var backup, var export, "--max-bytes", var limit]
+                when IsAbsolutePath(backup) && IsAbsolutePath(export) && TryParseByteLimit(limit, out long maxBytes):
+                report = await CatalogRecordExport.VerifyAsync(backup, export, maxBytes, cancellationToken);
+                break;
             case ["recovery", "backup", var catalog, var destination, "--max-bytes", var limit]
                 when IsAbsolutePath(catalog) && IsAbsolutePath(destination) && TryParseByteLimit(limit, out long maxBytes):
                 report = await CatalogSnapshots.BackupExistingAsync(catalog, destination, maxBytes, cancellationToken);
@@ -55,6 +63,8 @@ internal static class RecoveryCommand
                       Praxis.Worker recovery backup <absolute-catalog> <new-absolute-destination> --max-bytes <positive-byte-count>
                       Praxis.Worker recovery verify <absolute-backup> --max-bytes <positive-byte-count>
                       Praxis.Worker recovery restore <absolute-backup> <new-absolute-destination> --max-bytes <positive-byte-count>
+                      Praxis.Worker recovery records-export <absolute-backup> <new-absolute-export> --max-bytes <positive-byte-count>
+                      Praxis.Worker recovery records-verify <absolute-backup> <absolute-export> --max-bytes <positive-byte-count>
                       Praxis.Worker recovery identity-backup <absolute-registry> <new-absolute-backup> --max-bytes <positive-byte-count>
                       Praxis.Worker recovery identity-verify <absolute-backup> --max-bytes <positive-byte-count>
                       Praxis.Worker recovery identity-restore <absolute-backup> <new-absolute-registry> --max-bytes <positive-byte-count>

@@ -53,6 +53,16 @@ def main():
         require(verified.returncode == 0 and json.loads(verified.stdout) == report,
                 "Independent verification failed", verified)
 
+        exported = recover("records-export", backup, root / "record-export")
+        require(exported.returncode == 0, "Record export failed", exported)
+        record_report = json.loads(exported.stdout)
+        require(record_report["FormatVersion"] == 1 and record_report["CatalogVersion"] == 42 and
+                record_report["CatalogSha256"] == report["CatalogSha256"],
+                "Record export lost its snapshot binding", exported)
+        record_verified = recover("records-verify", backup, root / "record-export")
+        require(record_verified.returncode == 0 and json.loads(record_verified.stdout) == record_report,
+                "Independent record verification failed", record_verified)
+
         desktop(catalog, inbox, "noteCapture", captureId=str(uuid4()),
                 title="After snapshot", text="Only present in the live catalog.")
         recovered = recover("restore", backup, restored)
@@ -85,7 +95,7 @@ def main():
         require(corrupt.returncode == 1 and not corrupt.stdout and not corrupt_destination.exists(),
                 "Restore accepted a corrupted original", corrupt)
 
-    print("Catalog recovery passed backup, independent verification, exact restore and refusal paths.")
+    print("Catalog recovery passed backup, record export/verification, exact restore and refusal paths.")
 
 
 if __name__ == "__main__":
