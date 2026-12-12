@@ -48,15 +48,15 @@ public static class AgentComposition
             new KnowledgeMaintenanceTool(catalog.Reconsolidation, catalog.Knowledge, catalog.AgentRuns),
             new KnowledgeProjectTool(catalog.Projects),
             new KnowledgeTimelineTool(catalog.Library, catalog.Sources, ledger, catalog.Understanding),
-            new KnowledgeProposeTool(catalog.Agents, catalog.Agents, new ProposalApplier(catalog.Knowledge, catalog.Policy, catalog.Agents)),
+            new KnowledgeProposeTool(catalog.Agents, catalog.Memories, new ProposalApplier(catalog.Knowledge, catalog.Policy, catalog.Memories)),
             new DataDescribeTool(datasets),
             new DataQueryTool(datasets),
             new ComputeEvaluateTool(),
             new ArtifactCreateTool(artifacts, catalog.Agents, clock),
             new ArtifactUpdateTool(artifacts, catalog.Agents, clock),
-            new MemoryRecallTool(catalog.Agents, catalog.ChatMemory),
-            new MemoryRememberTool(catalog.Agents),
-            .. (memoryNotes is null ? Array.Empty<IAgentTool>() : [new MemoryEditTool(memoryNotes, catalog.ChatMemory, catalog.Agents)]),
+            new MemoryRecallTool(catalog.Memories, catalog.ChatMemory),
+            new MemoryRememberTool(catalog.Memories),
+            .. (memoryNotes is null ? Array.Empty<IAgentTool>() : [new MemoryEditTool(memoryNotes, catalog.ChatMemory, catalog.Memories)]),
             new IntakeStatusTool(catalog.Processing, catalog.Policy, ledger),
             .. (links is null ? Array.Empty<IAgentTool>() : [new KnowledgeSaveLinkTool(links, catalog.Agents, catalog.Links)]),
             new IntakeReprocessTool(catalog.Processing),
@@ -68,5 +68,5 @@ public static class AgentComposition
     public static AgentRuntime Runtime(SqliteCatalog catalog, IReadOnlyList<IAgentTool> tools, IAgentBackendFactory backends, TimeProvider clock, SkillLibrary? skills = null) =>
         new(catalog.Agents, new AgentToolRegistry(tools, catalog.Agents, clock), backends, new PolicyService(catalog.Policy),
             new DisclosureGate(catalog.Policy, clock), clock, catalog.Search, catalog.ChatMemory, skills ?? Skills(catalog), catalog.AgentRecalls, CatalogProcessing.Activity,
-            new OwnerCorrectionService(catalog.Agents, catalog.Knowledge, new ProposalApplier(catalog.Knowledge, catalog.Policy, catalog.Agents), backends, clock, new PolicyService(catalog.Policy)));
+            new OwnerCorrectionService(catalog.Agents, catalog.Knowledge, new ProposalApplier(catalog.Knowledge, catalog.Policy, catalog.Memories), backends, clock, new PolicyService(catalog.Policy)));
 }

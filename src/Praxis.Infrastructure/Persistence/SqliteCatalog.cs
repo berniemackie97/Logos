@@ -58,6 +58,7 @@ public sealed class SqliteCatalog : IDisposable
     public SqliteModelProfileRepository Models { get; }
     public SqliteFinancialLedgerRepository Finance { get; }
     public SqlitePolicyRepository Policy { get; }
+    public SqliteAgentMemoryStore Memories { get; }
     public SqliteAgentRepository Agents { get; }
     public SqliteChatMemoryStore ChatMemory { get; }
     public SqliteAgentRunJournal AgentRuns { get; }
@@ -103,7 +104,8 @@ public sealed class SqliteCatalog : IDisposable
         Models = new SqliteModelProfileRepository(database, clock);
         Finance = new SqliteFinancialLedgerRepository(database, clock);
         Policy = new SqlitePolicyRepository(database, clock);
-        Agents = new SqliteAgentRepository(database, clock);
+        Memories = new SqliteAgentMemoryStore(database, clock);
+        Agents = new SqliteAgentRepository(database, clock, Memories);
         ChatMemory = new SqliteChatMemoryStore(database, clock);
         AgentRuns = new SqliteAgentRunJournal(database, clock);
         ProcessingControls = new SqliteProcessingControls(database, clock);

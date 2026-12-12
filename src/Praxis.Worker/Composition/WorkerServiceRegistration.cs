@@ -112,7 +112,7 @@ internal static class WorkerServiceRegistration
         services.AddSingleton<ILearningJournal>(provider => provider.GetRequiredService<SqliteCatalog>().AgentRuns);
         services.AddSingleton<IProcessingControls>(provider => provider.GetRequiredService<SqliteCatalog>().ProcessingControls);
         services.AddSingleton<IAgentConversationRepository>(provider => provider.GetRequiredService<SqliteCatalog>().Agents);
-        services.AddSingleton<IAgentMemoryStore>(provider => provider.GetRequiredService<SqliteCatalog>().Agents);
+        services.AddSingleton<IAgentMemoryStore>(provider => provider.GetRequiredService<SqliteCatalog>().Memories);
         services.AddSingleton<IAgentProposalStore>(provider => provider.GetRequiredService<SqliteCatalog>().Agents);
         services.AddSingleton(_ => new SessionSecretStore(new KeychainSecretStore()));
         services.AddSingleton<ISecretStore>(provider => provider.GetRequiredService<SessionSecretStore>());
