@@ -4,7 +4,7 @@ using Praxis.Domain.Agents;
 
 namespace Praxis.Infrastructure.Persistence.Agents;
 
-public sealed partial class SqliteAgentRepository
+public sealed partial class SqliteAgentMemoryStore
 {
     public AgentMemory? ReadMemory(Guid memoryId) => database.ExecuteRead(connection =>
     {

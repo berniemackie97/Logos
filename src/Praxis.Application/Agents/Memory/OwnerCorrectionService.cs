@@ -9,7 +9,7 @@ using Praxis.Domain.Knowledge;
 namespace Praxis.Application.Agents.Memory;
 
 /// <summary>Records explicit owner corrections before mapping bounded, reviewable changes to existing entities.</summary>
-public sealed partial class OwnerCorrectionService(IAgentConversationRepository conversations, IKnowledgeRepository knowledge,
+public sealed partial class OwnerCorrectionService(IAgentConversationRepository conversations, IAgentMemoryStore memories, IKnowledgeRepository knowledge,
     ProposalApplier applier, IAgentBackendFactory backends, TimeProvider clock, PolicyService policy)
 {
     public static bool IsRequest(string text) => !text.TrimEnd().EndsWith('?') &&
@@ -37,7 +37,7 @@ public sealed partial class OwnerCorrectionService(IAgentConversationRepository 
             return Complete("blocked", "I have not stored this correction because it contains unsupported sensitive text or markup.");
         }
         bool direct = ToolTiers.Permits(permission, ToolTiers.Write);
-        AgentMemory memory = conversations.SaveOwnerCorrection(conversationId, statement, direct);
+        AgentMemory memory = memories.SaveOwnerCorrection(conversationId, statement, direct);
         memoryId = memory.MemoryId;
         report("owner_correction_saved", null, memory.Status);
         List<EntitySummary> candidates = [];
@@ -102,7 +102,7 @@ public sealed partial class OwnerCorrectionService(IAgentConversationRepository 
                 }                // Validate the whole mapping before any graph correction can run.
                 JsonElement[] validated = changes.EnumerateArray().Select(change => Validate(change, candidates, statement)).ToArray();
                 mapped = validated.Length;
-                KnowledgeProposeTool propose = new(conversations, conversations, applier);
+                KnowledgeProposeTool propose = new(conversations, memories, applier);
                 AgentToolRegistry registry = new([propose], conversations, clock);
                 AgentToolContext context = new(conversationId, profile.BackendId, profile.IsLocal, permission, mayDisclose, statement, ExpectedKnowledge: expected, OwnerCorrectionId: memoryId);
                 foreach (JsonElement change in validated)
@@ -154,7 +154,7 @@ public sealed partial class OwnerCorrectionService(IAgentConversationRepository 
             // The exact owner correction remains saved even when the selected model cannot map it.
             outcome = active ? "recorded_unmapped" : "proposals_ready";
         }
-        if (conversations.ReadMemory(memory.MemoryId) is not { Status: AgentMemory.Active or AgentMemory.Proposed })
+        if (memories.ReadMemory(memory.MemoryId) is not { Status: AgentMemory.Active or AgentMemory.Proposed })
         {
             return Complete("incomplete", $"Your correction was discarded or forgotten during this request. {applied} earlier graph change(s) were applied. Pending dependent repairs cannot be applied.");
         }

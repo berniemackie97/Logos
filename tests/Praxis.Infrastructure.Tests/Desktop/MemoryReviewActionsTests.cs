@@ -30,11 +30,11 @@ public sealed class MemoryReviewActionsTests : IDisposable
     public async Task OwnerReviewsMemoriesThroughTheExistingWireNames()
     {
         using SqliteCatalog catalog = SqliteCatalog.Open(root);
-        MemoryReviewActions review = new(catalog.Agents, catalog.Agents,
-            new ProposalApplier(catalog.Knowledge, catalog.Policy, catalog.Agents));
+        MemoryReviewActions review = new(catalog.Agents, catalog.Memories,
+            new ProposalApplier(catalog.Knowledge, catalog.Policy, catalog.Memories));
         Assert.Equal(["agentProposals", "agentProposalResolve", "agentMemories", "agentMemoryResolve"],
             review.Actions.Select(action => action.Name));
-        AgentMemory memory = catalog.Agents.AddMemory(null, "Prefers metric units.", AgentMemory.Proposed);
+        AgentMemory memory = catalog.Memories.AddMemory(null, "Prefers metric units.", AgentMemory.Proposed);
 
         await Run(review, "agentMemoryResolve", new { memoryId = memory.MemoryId.ToString("D"), accept = true });
         AgentMemoriesResponse listed = Assert.IsType<AgentMemoriesResponse>(
